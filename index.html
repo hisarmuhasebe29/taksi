@@ -7095,7 +7095,7 @@ const GLB_RAW = {"car_police": "H4sIAAAAAAAC/817C3xT1f34aZM0aZv2JqFvCgl9o33c3Hvz
    Tek dosya: grafikler three.js ile kodla, sesler Web Audio ile üretilir.
    Birim: 1 = 1 metre. x doğu, z güney, y yukarı.
    ===================================================================== */
-const VER = "v.77";
+const VER = "v.78";
 const MW = 2000, MH = 1400;            // harita boyutu (metre)
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(170219);
@@ -7663,7 +7663,7 @@ function texClouds() {
 
 /* ---------------- Renderer, ışık, gök ---------------- */
 function initRenderer() {
-  renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false, powerPreference: "high-performance" }); /* v.73: kenar yumuşatma kapalı (mobil 60 FPS) */
+  renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: ((SV.set && SV.set.quality) || "ultra") !== "dusuk", powerPreference: "high-performance" }); /* v.78: Orta/Yüksek kenar yumuşatma açık · v.73: kenar yumuşatma kapalı (mobil 60 FPS) */
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1)); /* v.73: pixelRatio ≤ 1 */
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -9492,7 +9492,7 @@ function aiUpdate(v, dt) {
   if (!ai.turn) { const to = ai.from === ai.e.a ? ai.e.b : ai.e.a, rem = ai.e.len - to.r - ai.s; if (to.tl && to.tl.grp.has(ai.e) && rem < 40 && rem > 1.5 && !v.police) { const st = tlState(to, to.tl.grp.get(ai.e)); if (st === 2 || (st === 1 && rem > 9)) { want = Math.min(want, Math.max(0, (rem - 3.5) * 0.9)); ai.red = true; } } }
   /* v.56: kavşakta tek yön + adil sıra + kilit açıcı */ if (!ai.turn && !v.police && typeof JOCC !== "undefined" && !(ai.ghost > 0)) { const to = ai.from === ai.e.a ? ai.e.b : ai.e.a, rem = ai.e.len - to.r - ai.s; if (rem < 12 && rem > 0.6 && !ai.red) { const occ = JOCC.get(to); let busy = false, slow = false; if (occ) for (const o of occ) if (o !== v && o.ai && o.ai.e !== ai.e && o.ai.nextE !== ai.e) { busy = true; if (o.spd < 1) slow = true; }
     if (!to.tl) { const Q = to.q56 || (to.q56 = new Map()); if (!Q.has(ai.e)) Q.set(ai.e, G.t); let pri = null, pt = 1e9; for (const [e2, t2] of Q) { if (G.t - t2 > 20) { Q.delete(e2); continue; } if (t2 < pt) { pt = t2; pri = e2; } } if (pri && pri !== ai.e && G.t - pt > 2.5) busy = true; }
-    if (busy) { ai.jw = (ai.jw || 0) + dt; want = Math.min(want, Math.max(0, (rem - 2.2) * 0.9)); ai.queue = true; if (slow && v.spd < 0.5) { ai.jd = (ai.jd || 0) + dt; if (ai.jd > 3) { ai.jd = 0; ai.ghost = 4; TR56.ghosts++; } } else ai.jd = 0; } else { ai.jw = 0; ai.jd = 0; } } }
+    if (busy) { ai.jw = (ai.jw || 0) + dt; want = Math.min(want, Math.max(0, (rem - 2.2) * 0.9)); ai.queue = true; if (slow && v.spd < 0.5) { ai.jd = (ai.jd || 0) + dt; if (ai.jd > 3 && ghostOK78(v)) { ai.jd = 0; ai.ghost = 4; TR56.ghosts++; } } else ai.jd = 0; } else { ai.jw = 0; ai.jd = 0; } } }
   // önündekiler
   const fx = Math.cos(v.a), fz = Math.sin(v.a), look = 7 + v.spd * 1.4 + v.l / 2; let blocked = false;
   if (!(ai.ignore > 0)) {
@@ -9510,14 +9510,14 @@ function aiUpdate(v, dt) {
     for (const p of G.crossPeds || []) chk(p.x, p.z, 1.0); /* v.22: yaya geçidinden geçene yol ver */
     if (human && me && v.spd > 5 && Math.abs(me.x - v.x) + Math.abs(me.z - v.z) < 4 + v.spd * 0.7 && !(ai.panicT > 0)) { ai.panicT = 2.5; ai.panic = 0.8; if (G.state === "play") sfxHorn(0.18); }
     ai.hum56 = human; if (human) { ai.ignore = 0; if (want < 1) { ai.hw = (ai.hw || 0) + dt; if (ai.hw > 3) { ai.hw = -4; if (G.state === "play" && dist(v.x, v.z, camera.position.x, camera.position.z) < 60) sfxHorn(0.2); } } } }
-  if (blocked && want < 1) { ai.wait = (ai.wait || 0) + dt; ai.stuck = (ai.stuck || 0) + dt; if (ai.wait > 3 && !(ai.ghost > 0)) { ai.ghost = 4; TR56.ghosts++; ai.wait = 0; /* v.56: 3 sn → 4 sn hayalet */ if (G.state === "play" && dist(v.x, v.z, camera.position.x, camera.position.z) < 80) sfxHorn(0.25); } } else ai.wait = 0;
+  if (blocked && want < 1) { ai.wait = (ai.wait || 0) + dt; ai.stuck = (ai.stuck || 0) + dt; if (ai.wait > 3 && !(ai.ghost > 0) && ghostOK78(v)) { ai.ghost = 4; TR56.ghosts++; ai.wait = 0; /* v.56: 3 sn → 4 sn hayalet */ if (G.state === "play" && dist(v.x, v.z, camera.position.x, camera.position.z) < 80) sfxHorn(0.25); } } else ai.wait = 0;
   want = dbAiLimit(ai, want, v); /* v.22: açılır köprü bariyeri */
   if (typeof busStopAi === "function") want = busStopAi(v, ai, want, dt); /* v.27: durakta dur */
   if (v.stun > 0) want = 0;
   v.brakeOn = want < v.spd - 1.5;
   if (ai.panicT > 0) ai.panicT -= dt; if (ai.panic > 0) ai.panic -= dt; if (v.spd > 3 || ai.red || ai.queue) ai.stuck = Math.max(0, (ai.stuck || 0) - dt * 2);
   v.spd += clamp(want - v.spd, (ai.panic > 0 ? -30 : -14) * dt, 5 * dt); v.spd = Math.max(0, v.spd);
-  /* v.56: 10 sn temizleyici */ if (v.spd < 0.4 && !ai.red && !ai.redq && !ai.hum56 && !v.police) { ai.st10 = (ai.st10 || 0) + dt; if (ai.st10 > 10) { ai.st10 = 0; ai.ghost = 4; ai.clean = 1; TR56.clean++; } } else if (v.spd > 1) ai.st10 = 0;
+  /* v.56: 10 sn temizleyici */ if (v.spd < 0.4 && !ai.red && !ai.redq && !ai.hum56 && !v.police) { ai.st10 = (ai.st10 || 0) + dt; if (ai.st10 > 10 && ghostOK78(v)) { ai.st10 = 0; ai.ghost = 4; ai.clean = 1; TR56.clean++; } } else if (v.spd > 1) ai.st10 = 0;
   const step = v.spd * dt;
   let px, pz, hx, hz;
   if (ai.turn) {
@@ -9545,7 +9545,7 @@ function spawnTraffic(fx, fz, force) {
     const smin = from.r + 2, smax = e.len - to.r - 6; if (smax <= smin) continue;
     const s = GR(smin, smax), ai = { e, from, lane, s, turn: null, mult: GR(0.7, 1.0) };
     const [x, z] = lanePos(ai, s); const dp = dist(x, z, fx, fz); if (dp < 60 || (inView(x, z, 30) && !((G.pedFill || ahead) && dp > 135))) continue;
-    let ok = true; for (const o of G.veh) if (Math.abs(o.x - x) < 12 && Math.abs(o.z - z) < 12) { ok = false; break; } if (!ok) continue;
+    let ok = true; for (const o of G.veh) { const rr = 9 + (o.l || 4.5) / 2 + 4.5; if (Math.abs(o.x - x) < rr && Math.abs(o.z - z) < rr) { ok = false; break; } } /* v.78: uzun araçlar iç içe doğmasın */ if (!ok) continue;
     let type = force || pickType(); if (type === "metrobus" && !(e.type === "ana" || e.type === "sahil")) type = "bus"; // metrobüs sadece ana yollarda
     const [dx, dz] = edgeDir(e, from), v = makeVehicle(type, x, z, Math.atan2(dz, dx));
     v.ai = ai; v.spd = e.sp * ai.mult * 0.7; G.veh.push(v); return v;
@@ -9557,7 +9557,7 @@ function spawnParked(fx, fz) {
     const e = gpick(LIVE_EDGES); if (e.type !== "cadde") continue; const t = GR(e.a.r + 8, e.len - e.b.r - 8), s = gr() < 0.5 ? 1 : -1;
     const x = e.a.x + e.dx * t - e.dz * (e.hw + 1.1) * s, z = e.a.z + e.dz * t + e.dx * (e.hw + 1.1) * s, d = dist(x, z, fx, fz);
     if (d < 40 || d > (PERF45.on ? 140 : 380) || (inView(x, z, 20) && !G.pedFill)) continue;
-    let ok = true; for (const o of G.veh) if (Math.abs(o.x - x) < 9 && Math.abs(o.z - z) < 9) ok = false; if (!ok) continue;
+    let ok = true; for (const o of G.veh) { const rr = 6 + (o.l || 4.5) / 2; if (Math.abs(o.x - x) < rr && Math.abs(o.z - z) < rr) ok = false; } if (!ok) continue;
     const v = makeVehicle(gpick(["taxi", "suv", "sport", "pickup", "taxi", "dolmus", "suv", "pickup", "taxi"]), x, z, Math.atan2(e.dz, e.dx) + (gr() < 0.5 ? Math.PI : 0)); v.parked = true; v.spd = 0; G.veh.push(v); return v;
   }
 }
@@ -10395,7 +10395,7 @@ function resize() {
   hud.width = Math.round(CW * HDPR); hud.height = Math.round(CH * HDPR); hud.style.width = CW + "px"; hud.style.height = CH + "px";
   camera.aspect = CW / CH; camera.updateProjectionMatrix(); SHOW.cam.aspect = CW / CH; SHOW.cam.updateProjectionMatrix(); if (typeof SHOPST !== "undefined" && SHOPST) placeShopCam();
 }
-function applyQuality() { const q = SV.set.quality || "ultra", low = q === "dusuk", dpr = window.devicePixelRatio || 1, hi = !low; renderer.setPixelRatio(low ? 1 : q === "yuksek" ? Math.min(dpr, 1.5) : Math.min(dpr, IS_MOBILE ? 2 : 3)); if (SV.set.res && SV.set.res !== "auto") renderer.setPixelRatio(Math.min(dpr, +SV.set.res)); else if (IS_MOBILE && !low) renderer.setPixelRatio(Math.min(dpr, 1.5)); /* v.41: telefonda Otomatik = en fazla 1.5x */ /* v.41: elle çözünürlük */ /* v.39: telefonda en fazla 2x (bellek taşmasın) */ /* v.18: Ultra HD = ekranın gerçek çözünürlüğü */
+function applyQuality() { const q = SV.set.quality || "ultra", low = q === "dusuk", dpr = window.devicePixelRatio || 1, hi = !low; renderer.setPixelRatio(low ? 1 : q === "yuksek" ? Math.min(dpr, 1.5) : Math.min(dpr, IS_MOBILE ? 2 : 3)); if (SV.set.res && SV.set.res !== "auto") renderer.setPixelRatio(Math.min(dpr, +SV.set.res)); else if (IS_MOBILE && !low) renderer.setPixelRatio(Math.min(dpr, typeof prCap78 === "function" ? prCap78() : 1.5)); /* v.41: telefonda Otomatik = en fazla 1.5x */ /* v.41: elle çözünürlük */ /* v.39: telefonda en fazla 2x (bellek taşmasın) */ /* v.18: Ultra HD = ekranın gerçek çözünürlüğü */
   W3.shadowsOn = !low; W3.sun.castShadow = !low; const ms = hi ? 2048 : 1024; if (W3.sun.shadow.mapSize.x !== ms) { W3.sun.shadow.mapSize.set(ms, ms); if (W3.sun.shadow.map) { W3.sun.shadow.map.dispose(); W3.sun.shadow.map = null; } } const ext = hi ? 75 : 50, sc = W3.sun.shadow.camera; sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix(); camera.far = low ? 1500 : 2400; camera.updateProjectionMatrix(); const k = camera.far * 0.8 / 2000; W3.sky.scale.setScalar(k); W3.stars.scale.setScalar(k); resize(); }
 
 /* ---------------- Klavye ---------------- */
@@ -16712,7 +16712,7 @@ function perf57Tick() { perf57Init(); const now = performance.now(); if (P57.las
   const mob = PERF45.on, q = SV.set.quality || "ultra"; P57.shN = !mob && q === "ultra" ? 1 : fps < 42 ? 3 : 2;
   if ((SV.set.res || "auto") !== "auto" || G.state !== "play") { P57.low = P57.high = 0; return; }
   const cur = renderer.getPixelRatio(); if (P57.prMax === null || P57.prMax < cur) P57.prMax = cur;
-  if (fps < 50) { P57.low++; P57.high = 0; if (P57.low >= 4 && cur > 0.62) { renderer.setPixelRatio(Math.max(0.6, cur - 0.1)); P57.low = 0; P57.info = "çözünürlük ↓ " + renderer.getPixelRatio().toFixed(2); } }
+  if (fps < 50) { P57.low++; P57.high = 0; if (P57.low >= 4 && cur > prMin78() + 0.02) { renderer.setPixelRatio(Math.max(prMin78(), cur - 0.1)); P57.low = 0; P57.info = "çözünürlük ↓ " + renderer.getPixelRatio().toFixed(2); } }
   else if (fps > 58) { P57.high++; P57.low = 0; if (P57.high >= 8 && cur < P57.prMax - 0.01) { renderer.setPixelRatio(Math.min(P57.prMax, cur + 0.05)); P57.high = 0; P57.info = "çözünürlük ↑ " + renderer.getPixelRatio().toFixed(2); } }
   else { P57.low = 0; P57.high = 0; } }
 if (typeof applyQuality === "function") { const _aq57 = applyQuality; applyQuality = function () { const r = _aq57.apply(this, arguments); P57.prMax = null; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; return r; }; }
@@ -18361,7 +18361,7 @@ function au66Unlock() { try { auInit(); const c = AU.ctx; if (!c) return; if (c.
 for (const ev of ["touchstart", "touchend", "pointerdown", "click", "keydown"]) addEventListener(ev, au66Unlock, { capture: true, passive: true });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && AU.ctx && AU.ctx.state !== "running") { try { AU.ctx.resume(); } catch (e) { } } });
 /* GPU koruması: çözünürlük çarpanı ≤ min(dpr, 1.25) — kalite ayarı ve uyarlamalı çözünürlük de bu sınırda kalır */
-function pr66() { if (typeof renderer === "undefined" || !renderer || renderer._pr66) return; const cap = Math.min(window.devicePixelRatio || 1, 1) /* v.73 */, f = renderer.setPixelRatio.bind(renderer); renderer.setPixelRatio = v => f(Math.min(v || 1, cap)); renderer._pr66 = cap; renderer.setPixelRatio(renderer.getPixelRatio()); if (typeof P57 !== "undefined") P57.prMax = Math.min(P57.prMax || cap, cap); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
+function pr66() { if (typeof renderer === "undefined" || !renderer || renderer._pr66) return; const cap = Math.min(window.devicePixelRatio || 1, 2.5) /* v.78: üst sınır kaliteye göre prCap78 */, f = renderer.setPixelRatio.bind(renderer); renderer.setPixelRatio = v => f(Math.min(v || 1, cap)); renderer._pr66 = cap; renderer.setPixelRatio(renderer.getPixelRatio()); if (typeof P57 !== "undefined") P57.prMax = Math.min(P57.prMax || cap, cap); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
 { const _aq = applyQuality; applyQuality = function () { pr66(); const r = _aq.apply(this, arguments); if (typeof P57 !== "undefined" && renderer._pr66) P57.prMax = Math.min(P57.prMax || renderer._pr66, renderer._pr66); renderer.shadowMap.autoUpdate = false; return r; }; }
 { const _at = applyTimeOfDay; applyTimeOfDay = function () { const r = _at.apply(this, arguments); try { pr66(); ui66Init(); } catch (e) { console.error("ui66", e); } return r; }; }
 if (typeof st64Init === "function") { const _si = st64Init; st64Init = function () { const r = _si.apply(this, arguments); try { if (ST64.R) ST64.R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); } catch (e) { } return r; }; }
@@ -19269,7 +19269,7 @@ const FPS73 = { far: 220, fogN: 120, fogF: 220, det: 95, det2: 95 * 95, anim2: 8
 
 /* ---------- 1) Renderer: pixelRatio ≤ 1 (her yoldan) ---------- */
 function pr73() { if (typeof renderer === "undefined" || !renderer || renderer._pr73) return; const f = renderer.setPixelRatio.bind(renderer);
-  renderer.setPixelRatio = v => f(Math.min(v || 1, 1, window.devicePixelRatio || 1)); renderer._pr73 = 1; renderer._pr66 = 1; renderer.setPixelRatio(renderer.getPixelRatio());
+  renderer.setPixelRatio = v => f(Math.min(v || 1, typeof prCap78 === "function" ? prCap78() : 1, window.devicePixelRatio || 1)); renderer._pr73 = 1; renderer._pr66 = 2.5; /* v.78 */ renderer.setPixelRatio(renderer.getPixelRatio());
   if (typeof P57 !== "undefined") P57.prMax = 1; }
 
 /* ---------- 2) Gölgeler tamamen kapalı ---------- */
@@ -20403,6 +20403,74 @@ Object.assign(VT.dolmus, { name: "İstanbul Dolmuşu" }); Object.assign(VT.metro
 /* gece: hat tabelaları daha parlak; ortak malzemeler korunur */
 { const _au77 = autoUpdate; autoUpdate = function (dt) { const r = _au77.apply(this, arguments); const e = 0.75 + NIGHT * 1.3; for (const k in V77.mat) { const m = V77.mat[k]; if (k.startsWith("LED") && m) m.emissiveIntensity = e; } if (!V77.shared || G.t - V77.shared > 5) { V77.shared = G.t; shareAll77(); } return r; }; }
 shareAll77();
+
+</script>
+<script>
+/* =====================================================================
+   v.78 — GÖRÜNTÜ NETLİĞİ + ÜST MENÜ + DURUŞ DÜĞMESİ + İÇ İÇE GEÇME
+   1) Görüntü: v.73'te çözünürlük 1x'e kilitlenmişti (telefonda 3x ekranda
+      piksel piksel görünüyordu) ve kenar yumuşatma kapalıydı.
+      Artık: Düşük 1x · Orta 1.75x · Yüksek 2.25x (cihaz sınırına kadar),
+      Orta/Yüksek'te kenar yumuşatma (MSAA) açık. FPS 50'nin altına
+      düşerse çözünürlük kendiliğinden azalır ama taban: Orta 1.2x,
+      Yüksek 1.4x, Düşük 0.75x (eskiden 0.6x'e kadar iniyordu).
+   2) Üst menü ortada: POLİS (yanında lamba: açık = mavi, kapalı = kırmızı)
+      · kamera modu · 📷 Kamera · 🎒 Çanta. Sağdaki yuvarlak Kamera ve
+      Çanta düğmeleri kaldırıldı.
+   3) Çanta'nın yerine (Zıpla'nın üstü) duruş düğmesi: EĞİL → YAT → KALK.
+      Şezlong yakınsa şezlonga, değilse yere uzanır.
+   4) İç içe geçen araçlar: sıkışan aracın "hayalet" geçişi artık yalnız
+      kameranın görmediği yerde/uzakta olur (otobüs durağında duran
+      otobüsün içinden geçmez, arkasında bekler); araç doğarken uzun
+      araçların boyu hesaba katılır; yayalar araç gövdesinin içine
+      giremez (dışarı itilir).
+   ===================================================================== */
+function prCap78() { const q = (SV.set && SV.set.quality) || "ultra", dpr = window.devicePixelRatio || 1; let c = q === "dusuk" ? 1 : q === "yuksek" ? 1.75 : (IS_MOBILE ? 2.25 : 2.5); if (SV.set && SV.set.res && SV.set.res !== "auto") c = Math.max(c, +SV.set.res || 1); return Math.min(dpr, c); }
+function prMin78() { const q = (SV.set && SV.set.quality) || "ultra"; return Math.min(prCap78(), q === "dusuk" ? 0.75 : q === "yuksek" ? 1.2 : 1.4); }
+/* hayalet geçiş yalnız görünmeyen / uzak araçta */
+function ghostOK78(v) { try { const c = camera.position, d = Math.hypot(v.x - c.x, v.z - c.z); if (d > 85) return true; return !inView(v.x, v.z, (v.l || 4) * 0.6); } catch (e) { return true; } }
+/* yaya ↔ araç: gövde kutusunun içindeyse en yakın kenara it */
+function push78(p) { if (!p || p.hidden || !(p.state === "walk" || p.state === "idle" || p.state === "wait" || p.state === "flee" || p.state === "dodge" || !p.state)) return; if (p.parkAct || p.seat || p.sit) return;
+  for (const v of G.veh) { if (!v || v === G.ride) continue; const ox = v.ox || 0, oz = v.oz || 0, L = (v.l || 4.5) / 2 + 0.28, W = (v.w || 1.8) / 2 + 0.28, dx = p.x - v.x - ox, dz = p.z - v.z - oz; if (Math.abs(dx) > L + 1 || Math.abs(dz) > L + 1) continue;
+    const ca = Math.cos(v.a), sa = Math.sin(v.a), lx = dx * ca + dz * sa, lz = -dx * sa + dz * ca; if (Math.abs(lx) >= L || Math.abs(lz) >= W) continue;
+    let nx = lx, nz = lz; if (W - Math.abs(lz) < L - Math.abs(lx)) nz = (lz < 0 ? -1 : 1) * W; else nx = (lx < 0 ? -1 : 1) * L; p.x = v.x + ox + nx * ca - nz * sa; p.z = v.z + oz + nx * sa + nz * ca; if (p.mesh && p.mesh.position) { p.mesh.position.x = p.x; p.mesh.position.z = p.z; } } }
+{ const _pu78 = pedUpdate; pedUpdate = function (p, dt) { const r = _pu78.apply(this, arguments); try { push78(p); } catch (e) { } return r; }; }
+
+/* ---------- duruş: EĞİL → YAT → KALK ---------- */
+function post78() { if (typeof BZ !== "undefined" && BZ.lie) return 2; return G.posture === 1 ? 1 : 0; }
+function ground78(w) { const m = G.walkerMesh, yaw = m ? m.rotation.y : 0; return { x: w.x, z: w.z, yaw, y: heightAt(w.x, w.z) - 0.31, kind: "ground", used: false }; }
+walkerPosture = function () { const w = G.walker; if (!w || G.pv || G.ride || G.wheel) return; const s = post78();
+  if (s === 0) { G.posture = 1; G.postXZ = [w.x, w.z]; hint("🧎 Eğildin · yavaş yürürsün · tekrar bas: YAT", 1.6); }
+  else if (s === 1) { G.posture = 0; const l = (typeof lieNear75 === "function" && lieNear75(w)) || ground78(w); lieStart75(l); if (l.kind === "ground") { shoes75(true); if (BZ.shoe) BZ.shoe.visible = false; hint("🛌 Yere uzandın · dinleniyorsun · tekrar bas: KALK", 2); } }
+  else { lieEnd75(); G.posture = 0; hint("🧍 Ayağa kalktın", 1.2); } };
+{ const _lu78 = lieUpdate75; lieUpdate75 = function (dt) { const r = _lu78.apply(this, arguments); const L = BZ.lie, m = G.walkerMesh; if (L && L.l.kind === "ground" && m) { m.rotation.x = -1.5; m.position.y = heightAt(L.l.x, L.l.z) + 0.13; } return r; }; }
+lieBtn75 = function () { const b = document.getElementById("btnLie75"); if (b) b.style.display = "none"; }; /* YAT/KALK artık duruş düğmesinde */
+function postLbl78() { const s = post78(); return s === 0 ? ["🧎", "Eğil", "#22c0c8", "#0c6b72"] : s === 1 ? ["🛌", "Yat", "#ffb020", "#a86200"] : ["🧍", "Kalk", "#3bd14f", "#137a24"]; }
+
+/* ---------- düğme yerleşimi: Kamera + Çanta üste, duruş düğmesi Çanta'nın yerine ---------- */
+function lay78() { if (typeof L70 === "undefined") return; const mv = (T, slot) => { if (!T) return; if (T.walk) { T.walk.crouch = (T.walk.bag || slot).slice(); delete T.walk.bag; delete T.walk.cam; } for (const m of ["drv", "ride"]) if (T[m]) delete T[m].cam; };
+  mv(L70, [4, 116, 78]); if (typeof L72P !== "undefined") mv(L72P, [6, 282, 58]); if (typeof HUD70 !== "undefined") { HUD70.key = ""; HUD70.pkey = ""; } }
+lay78();
+{ const _ap78 = ui70Apply; ui70Apply = function () { try { const d = B70.walk.crouch, n = postLbl78(); for (let i = 0; i < 4; i++) d[i] = n[i]; } catch (e) { } const r = _ap78.apply(this, arguments); try { const B = UI66.b; if (B.cam) B.cam.classList.add("hid"); if (B.bag) B.bag.classList.add("hid"); if (B.crouch) { const walk = !G.pv && UI66.mode !== "ride"; B.crouch.classList.toggle("hid", !walk); if (walk) B.crouch.style.display = ""; } } catch (e) { } return r; }; }
+
+/* ---------- üst menü: POLİS (lambalı) · kamera modu · Kamera · Çanta — ortada ---------- */
+function top78() { const d = document.getElementById("camDrop"), cm = document.getElementById("camMain"); if (!d || !cm || document.getElementById("camTop78")) return;
+  const mk = (id, html, fn) => { const b = document.createElement("button"); b.id = id; b.className = "top78"; b.type = "button"; b.innerHTML = html; b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); try { auInit(); } catch (er) { } try { buzz(8); } catch (er) { } fn(); }); return b; };
+  const a = mk("camTop78", "📷 <b>Kamera</b>", () => { document.body.classList.remove("camOpen"); if (freeCamOn()) setCam(FC.prev || 0); else cycleCam(); }), b = mk("bagTop78", "🎒 <b>Çanta</b>", () => bag70()); cm.after(a); a.after(b);
+  const t = document.getElementById("polTog"); if (t && !t.querySelector(".lamp78")) { const s = document.createElement("i"); s.className = "lamp78"; t.appendChild(s); }
+  const st = document.createElement("style"); st.textContent = `
+#camDrop .top78{background:linear-gradient(180deg,#24479e,#0f2560);border:2px solid #4f8bff;border-radius:999px;padding:7px 14px;font:900 14px "Trebuchet MS",system-ui;color:#fff;box-shadow:0 3px 0 #081a46,inset 0 2px 4px rgba(255,255,255,.25),0 4px 12px rgba(0,0,0,.35);text-shadow:0 1px 1px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer;touch-action:none}
+#camDrop .top78:active{transform:translateY(2px);box-shadow:0 1px 0 #081a46}
+#camDrop .top78 b{color:#fff;font-weight:900}
+html body #polTog,html body #camMain{white-space:nowrap!important;display:inline-flex!important;flex-direction:row!important;align-items:center!important}
+.lamp78{display:inline-block;flex:0 0 auto;width:13px;height:13px;border-radius:50%;margin-left:9px;vertical-align:-1px;background:radial-gradient(circle at 35% 30%,#d6e8ff,#2f7bff 55%,#0b3fb0);box-shadow:0 0 7px 2px rgba(60,140,255,.95);animation:lamp78 1.1s ease-in-out infinite}
+#polTog.off .lamp78{background:radial-gradient(circle at 35% 30%,#ffd6d6,#ff2a3a 55%,#a3000e);box-shadow:0 0 7px 2px rgba(255,40,60,.95)}
+@keyframes lamp78{50%{filter:brightness(1.7);box-shadow:0 0 11px 4px rgba(60,140,255,.9)}}
+#polTog.off .lamp78{animation-name:lamp78r}@keyframes lamp78r{50%{filter:brightness(1.6);box-shadow:0 0 11px 4px rgba(255,40,60,.9)}}
+@media (orientation:landscape){html body #camDrop{left:50%!important;right:auto!important;transform:translateX(-50%)!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;flex-wrap:nowrap!important}}
+@media (orientation:portrait){html body #camDrop .top78{padding:6px 12px;font-size:13px}}`; document.head.appendChild(st); }
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", top78); else top78();
+{ const _at78 = applyTimeOfDay; applyTimeOfDay = function () { const r = _at78.apply(this, arguments); try { top78(); lay78(); } catch (e) { } return r; }; }
 
 </script>
 <div id="fpsBox" style="position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 64px);z-index:60;font:700 13px/1.2 monospace;color:#7affc0;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:7px;pointer-events:none;display:none"></div>
