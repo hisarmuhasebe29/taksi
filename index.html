@@ -7095,7 +7095,7 @@ const GLB_RAW = {"car_police": "H4sIAAAAAAAC/817C3xT1f34aZM0aZv2JqFvCgl9o33c3Hvz
    Tek dosya: grafikler three.js ile kodla, sesler Web Audio ile üretilir.
    Birim: 1 = 1 metre. x doğu, z güney, y yukarı.
    ===================================================================== */
-const VER = "v.109";
+const VER = "v.110";
 const MW = 2000, MH = 1400;            // harita boyutu (metre)
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(170219);
@@ -17666,7 +17666,7 @@ function skBuild64(L) { atlInit64(); buildPersonGeos(); const N = norm64(L), B =
   /* --- kollar: omuzdan bileğe tek tüp --- */
   for (const S of ["L", "R"]) { const sg = S2[S];
     const segs = top === "yok" ? [] : T.long ? (T.cuff ? [{ a: -0.512, b: -0.497, e: 0.004, c: "shirt" }, { a: -0.497, b: 0.06, e: 0.008, c: "cloth" }] : [{ a: -0.505, b: -0.48, e: 0.006, c: T.rib ? "rib" : "cuff" }, { a: -0.48, b: 0.06, e: top === "deri" || top === "ceket" ? 0.009 : 0.006, c: "cloth" }]) : [{ a: T.sl, b: T.sl + 0.02, e: 0.007, c: top === "forma" ? "navy" : T.rib ? "rib" : "cloth" }, { a: T.sl + 0.02, b: 0.06, e: 0.0065, c: "cloth" }];
-    const e = part64("arm|" + B.key + "|" + top + "|" + S, () => lathe64(prof64(B.arm, segs).map(([r, y]) => [r, y]), 16, (x, y, z) => [x + sg * 0.178, y + 1.365, z * 0.92]), (x, y) => wArm64(S, y));
+    const e = part64("arm|" + B.key + "|" + top + "|" + S, () => lathe64(prof64(B.arm, segs).map(([r, y]) => [r, y]), 16, (x, y, z) => { const k = y > 0 ? Math.min(1, y / 0.06) : 0; return [x * (1 - 0.42 * k) + sg * (0.178 - 0.02 * k), 1.365 + (y > 0 ? y * 0.55 : y), z * 0.92 * (1 - 0.3 * k)]; } /* v.110: omuz topuzu gövdeye gömülür */), (x, y) => wArm64(S, y));
     const cl = { cloth: tc, rib: mulHex64(tc, T.rib || 0.9), cuff: mulHex64(tc, 0.9), shirt: 0xf4f4f2, navy: 0x1c2a5a };
     P(e, 0, (x, y) => { const s = segAt64(segs, y - 1.365); return s ? cl[s.c] : skin; });
     const hg = part64("hand|" + S, () => { let g = handGeo().clone(); if (S === "R") g = flipX64(g); return g.translate(sg * 0.178, 0.835, 0); }, (x, y) => y > 0.828 ? [BI64("hd" + S), BI64("fa" + S), sm64(0.828, 0.85, y)] : [BI64("hd" + S), BI64("hd" + S), 0]);
@@ -23446,6 +23446,54 @@ if (typeof camIn47 === "function") { const _ci109 = camIn47; camIn47 = function 
 { const _ki109 = kizInterior47; kizInterior47 = function (on) { const r = _ki109.apply(this, arguments); try { if (on) { KZ109.y = KZ109.Y0; KZ109.mode = "hall"; if (K47.boxes.tower) K47.boxes.tower.maxY = -10; } else { KZ109.mode = null; KZ109.y = null; if (K47.boxes.tower) K47.boxes.tower.maxY = 13; const w = G.walker; if (w) w.jy = 0; } } catch (e) { } return r; }; }
 { const _uv109 = updateVendors; updateVendors = function (dt) { const r = _uv109.apply(this, arguments); try { if (KZ109.flag && K47.in) KZ109.flag.rotation.y = 0.5 + Math.sin(G.t * 1.3) * 0.08; } catch (e) { } return r; }; }
 { const iv = setInterval(() => { try { if (typeof K47 === "undefined" || !K47.inG || !K47.towerP || !K47.hall) return; clearInterval(iv); kzBuild109(); } catch (e) { clearInterval(iv); console.warn("v109", e); } }, 700); }
+
+</script>
+<script>
+/* =====================================================================
+   v.110 — KARAKTER YÜZÜ / GÖVDE / ANİMASYON + YAYA KİŞİSEL ALANI
+   • Yüzdeki neon yeşil-pembe-mavi şeritler giderildi: yüz dokularında
+     (oyuncu yüzü 256×256 CanvasTexture + yaya yüz atlasları) mipmap
+     kaldırıldı → uzaktan bakınca komşu hücreden / bozuk mip katmanından
+     renk sızması bitti; yüz düz ön yüze hizalı (UV 0–1), doğal ten, göz
+     akı + iris + göz bebeği, kaşlar, burun gölgesi, dudaklar net görünür.
+   • Kukla omuz topuzu kaldırıldı: kol tüpünün omuz ucu gövdenin içine
+     yumuşakça gömülür, boyundan bele doğal omuz eğimi; kol-gövde arasında
+     çizgi / boşluk yok.
+   • Yürüme: kollar gövdeye yakın en çok 8° ters yönde salınır, diz ve
+     kalça adımda akıcı bükülür. Koşma: gövde hafif öne eğik, dirsekler
+     85° bükük, hızlı kol-bacak koordinasyonu. Oturma: kalça yüzeyde,
+     dizler 90°, ayak tabanları yerde, eller dizlerde.
+   • Yayalar: en az 1.1 m kişisel alan; öndeki yavaşsa yanından sollar,
+     tek sıra dizilme / iç içe geçme biter; kaldırımın sağına-soluna
+     doğal dağılırlar (binaya / yola itilmezler).
+   ===================================================================== */
+const CH110 = { info: { sep: 0 }, cell: new Map() };
+/* --- yüz dokuları: mipmapsız (sızıntısız) --- */
+/* tuval → ImageData kopyası: bazı GPU sürücülerinde hızlandırılmış 2D tuvalden doku yüklemesi bozuluyor (yüzde gökyüzü/neon şeritler) */
+function texSync110(A) { try { A.t.image = A.x.getImageData(0, 0, A.c.width, A.c.height); A.t.needsUpdate = true; } catch (e) { } }
+function faceTexFix110() { try { if (typeof ATL64 === "undefined") return; const list = (ATL64.list || []).slice().concat(ATL64.pl ? [ATL64.pl] : []); for (const A of list) { const t = A && A.t; if (!t || t.userData.f110) continue; t.userData.f110 = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 1; texSync110(A); } CH110.info.faceTex = list.length; } catch (e) { } }
+if (typeof paintFace64 === "function") { const _pf110 = paintFace64; paintFace64 = function (x) { const r = _pf110.apply(this, arguments); try { if (typeof ATL64 !== "undefined" && ATL64.pl && x === ATL64.pl.x && ATL64.pl.t.userData.f110) { CH110.plDirty = true; } } catch (e) { } return r; }; }
+if (typeof atlInit64 === "function") { const _ai110 = atlInit64; atlInit64 = function () { const r = _ai110.apply(this, arguments); faceTexFix110(); return r; }; }
+{ const iv = setInterval(() => { if (typeof ATL64 !== "undefined" && ATL64.list && ATL64.list.length) { faceTexFix110(); if (CH110.plDirty && ATL64.pl) { CH110.plDirty = false; texSync110(ATL64.pl); } } }, 800); }
+/* --- GPU durum önbelleği her karede senkron: dış/ham GL bağlamaları yüz dokusunu bozmasın --- */
+{ const iv = setInterval(() => { if (typeof renderer === "undefined" || !renderer || !renderer.render || renderer._rs110) return; clearInterval(iv); renderer._rs110 = 1; const _rr = renderer.render.bind(renderer); let last = -1; renderer.render = function (sc, cam) { if (sc === scene && renderer.info.render.frame !== last) { last = renderer.info.render.frame; try { renderer.resetState(); } catch (e) { } } return _rr(sc, cam); }; }, 500); }
+/* --- oyuncu yüzü: ayrı 256 doku yerine paylaşılan yüz atlasının boş hücresi --- */
+if (typeof faceSlot64 === "function") { const _fs110 = faceSlot64; faceSlot64 = function (L, N) { if (!L || !L._pl) return _fs110.apply(this, arguments); try { atlInit64(); const A = ATL64.list[1]; if (!CH110.plCell) { if (A.n < 32) { CH110.plCell = atlAdd64(A, "pl110", () => { }); } } if (!CH110.plCell) return _fs110.apply(this, arguments); const S = faceSpec64(L, N), key = JSON.stringify(S); if (CH110.plKey !== key) { CH110.plKey = key; const c = CH110.plCell; A.x.clearRect(c.ox, c.oy, 256, 256); paintFace64(A.x, c.ox, c.oy, S); if (A.t.userData.f110) texSync110(A); else A.t.needsUpdate = true; } return CH110.plCell; } catch (e) { return _fs110.apply(this, arguments); } }; }
+/* --- yürüme / koşma / oturma pozu düzeltmeleri --- */
+if (typeof poseRig === "function") { const _pr110 = poseRig; poseRig = function (n, p) { const r = _pr110.apply(this, arguments); try { if (!n || !n.uaL || !p) return r; const sk = p.sitK || 0, busy = p.hail || p.state === "wait" || p.swim || p.workArms || p.guard > 0 || p.drive || p.alert > 0 || p.co || p.table74;
+    if (sk < 0.1 && !busy && (p.walk || 0) > 0.05) { if (p.run) { /* koşma: öne eğik gövde, dirsek 85°, güçlü kol salınımı */ n.torso.rotation.x += 0.14; const c = 0.7; n.uaL.rotation.x = clamp(n.uaL.rotation.x * 1.15, -c, c); n.uaR.rotation.x = clamp(n.uaR.rotation.x * 1.15, -c, c); n.faL.rotation.x = -1.48; n.faR.rotation.x = -1.48; n.uaL.rotation.z = 0.12; n.uaR.rotation.z = -0.12; }
+      else { /* yürüme: en çok 8° ters salınım, hafif dirsek */ const c = 0.14; n.uaL.rotation.x = clamp(n.uaL.rotation.x, -c, c); n.uaR.rotation.x = clamp(n.uaR.rotation.x, -c, c); n.uaL.rotation.z = 0.06; n.uaR.rotation.z = -0.06; n.faL.rotation.x = Math.min(n.faL.rotation.x, -0.12); n.faR.rotation.x = Math.min(n.faR.rotation.x, -0.12); } }
+    else if (sk > 0.5 && !p.drive && !p.table74 && !p.lie) { /* oturma: diz 90°, ayak yerde, eller dizde */ if (n.thL && n.shL) { n.thL.rotation.x = -1.57 * sk; n.thR.rotation.x = -1.57 * sk; n.shL.rotation.x = 1.57 * sk; n.shR.rotation.x = 1.57 * sk; if (n.ftL) { n.ftL.rotation.x = 0; n.ftR.rotation.x = 0; } } n.uaL.rotation.set(-0.5, 0, 0.12); n.uaR.rotation.set(-0.5, 0, -0.12); n.faL.rotation.x = -0.75; n.faR.rotation.x = -0.75; } } catch (e) { } return r; }; }
+/* --- yaya kişisel alanı (1.1 m) + sollama --- */
+function sep110(dt) { const L = G.peds; if (!L || L.length < 2) return; const me = G.walker || G.pv || camera.position, cs = 2.2, M = CH110.cell; M.clear(); const act = [];
+  for (const p of L) { if (!p || p.state === "cop" || p.state === "down" || p.sitK > 0.1 || p.seat || p.lie || p.car) continue; const x = p.x + (p.ox || 0), z = p.z + (p.oz || 0); if (Math.abs(x - me.x) > 45 || Math.abs(z - me.z) > 45) continue; if (p._px === undefined) { p._px = x; p._pz = z; } const vx = (x - p._px) / Math.max(dt, 1e-3), vz = (z - p._pz) / Math.max(dt, 1e-3); p._px = x; p._pz = z; p._sp = Math.hypot(vx, vz); if (p._sp > 0.2) { p._hx = vx / p._sp; p._hz = vz / p._sp; } act.push(p); const k = Math.floor(x / cs) * 4096 + Math.floor(z / cs); let a = M.get(k); if (!a) M.set(k, a = []); a.push(p); }
+  let n = 0; const R = 1.1; for (const p of act) { const x = p.x + (p.ox || 0), z = p.z + (p.oz || 0), i0 = Math.floor(x / cs), j0 = Math.floor(z / cs); for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) { const a = M.get(i * 4096 + j); if (!a) continue; for (const q of a) { if (q === p || q._s110 === p) continue; const qx = q.x + (q.ox || 0), qz = q.z + (q.oz || 0); let dx = qx - x, dz = qz - z; const d = Math.hypot(dx, dz); if (d >= R || d < 1e-4) continue; dx /= d; dz /= d; let push = (R - d) * 0.5;
+        /* aynı yöne gidiyorlarsa yavaş olanı yana (sollama) */ let lx = 0, lz = 0; if (p._hx !== undefined && q._hx !== undefined && p._hx * q._hx + p._hz * q._hz > 0.6) { const hx = (p._hx + q._hx) / 2, hz = (p._hz + q._hz) / 2, side = (-hz * dx + hx * dz) >= 0 ? 1 : -1; lx = -hz * side; lz = hx * side; }
+        const mv = (o, sx, sz) => { const nx = o.x + sx, nz = o.z + sz, wx = nx + (o.ox || 0), wz = nz + (o.oz || 0); if (typeof pointInBuilding === "function" && pointInBuilding(wx, wz)) return; if (typeof walkAt === "function" && !walkAt(wx, wz)) return; if (typeof onRoad === "function" && onRoad(wx, wz) && !(typeof onRoad === "function" && onRoad(o.x + (o.ox || 0), o.z + (o.oz || 0)))) return; o.x = nx; o.z = nz; };
+        if (lx || lz) { const slow = (p._sp || 0) < (q._sp || 0) ? p : q, fast = slow === p ? q : p, sg = slow === p ? -1 : 1; mv(slow, lx * push * 1.4 * sg, lz * push * 1.4 * sg); mv(fast, -lx * push * 0.6 * sg, -lz * push * 0.6 * sg); } else { mv(p, -dx * push, -dz * push); mv(q, dx * push, dz * push); } q._s110 = p; n++; } } } for (const p of act) p._s110 = null; CH110.info.sep = n; }
+/* yayalara kaldırımda kalıcı şerit sapması (tek sıra yerine dağınık) */
+if (typeof spawnPed === "function") { const _sp110 = spawnPed; spawnPed = function () { const r = _sp110.apply(this, arguments); try { const p = r || (G.peds && G.peds[G.peds.length - 1]); if (p && p.lane110 === undefined) { p.lane110 = (Math.random() - 0.5) * 1.6; const nx = p.x + (Math.random() - 0.5) * 0.8, nz = p.z + (Math.random() - 0.5) * 0.8; if (!(typeof pointInBuilding === "function" && pointInBuilding(nx, nz)) && !(typeof onRoad === "function" && onRoad(nx, nz))) { p.x = nx; p.z = nz; } } } catch (e) { } return r; }; }
+{ const _uv110 = updateVendors; updateVendors = function (dt) { const r = _uv110.apply(this, arguments); try { if (G.state === "play") sep110(dt); } catch (e) { } return r; }; }
 
 </script>
 <div id="fpsBox" style="position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 64px);z-index:60;font:700 13px/1.2 monospace;color:#7affc0;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:7px;pointer-events:none;display:none"></div>
