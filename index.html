@@ -7095,7 +7095,7 @@ const GLB_RAW = {"car_police": "H4sIAAAAAAAC/817C3xT1f34aZM0aZv2JqFvCgl9o33c3Hvz
    Tek dosya: grafikler three.js ile kodla, sesler Web Audio ile üretilir.
    Birim: 1 = 1 metre. x doğu, z güney, y yukarı.
    ===================================================================== */
-const VER = "v.130";
+const VER = "v.132";
 const MW = 2000, MH = 1400;            // harita boyutu (metre)
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(170219);
@@ -26343,6 +26343,129 @@ if (typeof motoLock127 === "function") motoLock127 = function () { };
 /* hayvanlar 60 m dışında çizilmez */
 function animCull130() { const c = camera.position; for (const A of (KO111.animals || [])) if (A.g) A.g.visible = (A.g.position.x - c.x) ** 2 + (A.g.position.z - c.z) ** 2 < 3600; for (const M of (ZO120.perch || [])) if (M.g) M.g.visible = (M.g.position.x - c.x) ** 2 + (M.g.position.z - c.z) ** 2 < 3600; }
 { const _rn130 = render; let last = performance.now(); render = function () { const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; try { if (G.state === "play") { motoBind130(dt); if (AN130.ok && (AN130.cf = (AN130.cf || 0) + 1) % 12 === 0) animCull130(); if (!AN130.ok) animals130(); else if (!AN130.g) gates130(); else if (!AN130.beach) beach130(); else if (AN130.pines === undefined) pines130(); } } catch (e) { if (!AN130.err) { AN130.err = String(e.message); console.warn("v130", e); } } return _rn130.apply(this, arguments); }; }
+
+</script>
+<script>
+/* =====================================================================
+   v.131 — PERFORMANS KİLİDİ (8 FPS / 132 ms donmaya karşı)
+   1) Varsayılan en akıcı mod: ilk açılışta (ve bu sürüme ilk geçişte bir
+      kez) Grafik = Düşük (Hızlı), Çözünürlük = Düşük 0.75x
+      (renderer.setPixelRatio(0.75)). Düşük modda gölge kapalı, antialias
+      kapalı, pahalı yansıma yok. Oyun sırasında 3 sn boyunca FPS < 30
+      olursa (Orta/Yüksek seçiliyse) otomatik Düşük + 0.75x'e geçer.
+      Ayarlardan istediğin zaman geri değiştirebilirsin.
+   2) Ayarlar, Duraklat, Tam ekran harita, Mağaza/Giyinme, satın alma ve
+      oyun sonu ekranı açıkken 3D sahne HİÇ çizilmez (renderer.render
+      çağrılmaz); menü kapanınca devam eder → menüde kasma/ısınma yok.
+   3) Sahne temizliği: camera.far 200 m + Fog(110, 200); 70 m dışındaki
+      tüm küçük/orta objeler (bina detayları, park oyuncakları, satıcılar,
+      tabela, sokak eşyası), trafik araçları, yayalar, orman detayları ve
+      hayvanat bahçesi gizli. Kız Kulesi ve köprü kuleleri gibi büyük
+      simgeler görünür kalır. İçerideyken değilsen tüm iç mekânlar gizli.
+      Point/Spot ışıkların hepsi kapalı; yalnız 1 ortam + 1 yönlü ışık.
+   4) ANINDA FPS KORUYUCU: son 15 karenin ortalaması 30 FPS'in altına
+      düştüğü an görüş 55 m'ye iner, 40 m dışındaki NPC/araç güncellemeleri
+      donar; FPS 50 üstünde kalınca kademeli olarak 200 m'ye geri açılır.
+      FPS kutusunda kademe K0–K4 yazar.
+   ===================================================================== */
+const PK131 = { lvl: 0, ft: [], hi: 0, low: 0, mig: false, lights: false, skip: false, fc: 0, lastSwitch: 0 };
+/* kademe: [sis başı, sis sonu(görüş), en fazla piksel oranı, gizleme m, NPC/araç aktif yarıçap m] */
+const LV131 = [[110, 200, 0.75, 70, 60], [90, 160, 0.7, 70, 55], [70, 120, 0.65, 70, 50], [45, 80, 0.6, 60, 45], [35, 55, 0.6, 55, 40]];
+function migrate131() { if (PK131.mig) return; PK131.mig = true; try { if (!SV.set.v131) { SV.set.quality = "dusuk"; SV.set.res = "0.75"; SV.set.v131 = 1; try { persist(true); } catch (e) { } applyQuality(); hint("En akıcı mod: Grafik Düşük · Çözünürlük 0.75x (Ayarlar'dan değiştirebilirsin)", 3); } } catch (e) { console.warn("v131 ayar", e); } }
+/* gerçek FPS'e göre otomatik Düşük moda geçiş */
+function autoLow131(fps) { if (fps < 30) PK131.low += 1; else PK131.low = 0; if (PK131.low >= 6 && SV.set.quality !== "dusuk") { SV.set.quality = "dusuk"; SV.set.res = "0.75"; try { persist(true); } catch (e) { } applyQuality(); PK131.low = 0; hint("Akıcılık için grafik otomatik Düşük (Hızlı) + 0.75x yapıldı", 2.5); } }
+/* v.126 kalite fonksiyonlarını yeni kademe tablosuyla değiştir */
+quality126 = function (dtMs) { PK131.ft.push(dtMs); if (PK131.ft.length > 15) PK131.ft.shift(); if (PK131.ft.length < 15) return; const avg = PK131.ft.reduce((a, b) => a + b, 0) / 15, fps = 1000 / avg, now = performance.now(); PK131.fps = fps;
+  if (fps < 30 && PK131.lvl < 4) { PK131.lvl = 4; PK131.lastSwitch = now; } else if (fps > 50) { PK131.hi += dtMs; if (PK131.hi > 3000 && PK131.lvl > 0) { PK131.lvl--; PK131.hi = 0; PK131.lastSwitch = now; } } else PK131.hi = 0;
+  if (now - (PK131.lowT || 0) > 500) { PK131.lowT = now; autoLow131(fps); } try { const box = document.getElementById("fpsBox"); if (box) { box.dataset.k126 = "K" + PK131.lvl; if (!/ K\d/.test(box.textContent)) box.textContent += " K" + PK131.lvl; else box.textContent = box.textContent.replace(/ K\d/, " K" + PK131.lvl); } } catch (e) { } };
+applyQ126 = function () { if (G.state !== "play" || G.indoor) return; const [fn, ff, pr] = LV131[PK131.lvl], free = (typeof freeCamOn === "function" && freeCamOn()) || (G.cam && G.cam.mode === 6) || (typeof HS122 !== "undefined" && HS122.fly); if (free) return;
+  if (!scene.fog || !scene.fog.isFog) { const col = scene.background && scene.background.isColor ? scene.background.getHex() : 0x87ceeb; scene.fog = new THREE.Fog(col, fn, ff); } scene.fog.near = fn; scene.fog.far = ff; if (Math.abs(camera.far - ff) > 0.5) { camera.far = ff; camera.updateProjectionMatrix(); }
+  try { const user = SV.set.res && SV.set.res !== "auto" ? +SV.set.res : 1, want = Math.min(window.devicePixelRatio || 1, user, pr); if (Math.abs(renderer.getPixelRatio() - want) > 0.01) renderer.setPixelRatio(want); } catch (e) { } };
+/* 70 m (kademeye göre) gizleme + NPC/araç sınırı yarıçapı */
+hideTick126 = function () { if (G.indoor || (typeof freeCamOn === "function" && freeCamOn())) return; const me = G.pv || G.walker; if (!me) return; const now = performance.now(); if (now - HD126.t > 3000) { HD126.t = now; hideScan126(); } const R = LV131[PK131.lvl][3];
+  for (const H of HD126.list) { const far = Math.hypot(H.x - me.x, H.z - me.z) > R + H.r; if (far) { if (H.o.visible) { H.o.visible = false; H.hid = 1; } } else if (H.hid) { H.o.visible = true; H.hid = 0; } }
+  try { if (typeof KO111 !== "undefined" && KO111.ok && KO111.det) { const dx = Math.max(KO_BOX.x0 - me.x, 0, me.x - KO_BOX.x1), dz = Math.max(KO_BOX.z0 - me.z, 0, me.z - KO_BOX.z1); if (Math.hypot(dx, dz) > R) KO111.det.visible = false; } } catch (e) { } };
+capTick126 = function () { const me = G.pv || G.walker; if (!me) return; const R = LV131[PK131.lvl][4], R2 = R * R, d2 = (o) => (o.x - me.x) ** 2 + (o.z - me.z) ** 2; const peds = G.peds.filter(p => p.state !== "cop").sort((a, b) => d2(a) - d2(b)); HD126.pedA = new Set(peds.slice(0, 14).filter(p => d2(p) < R2));
+  const ai = G.veh.filter(v => v.ai && v !== G.pv).sort((a, b) => d2(a) - d2(b)), act = new Set(ai.slice(0, 10).filter(v => d2(v) < R2)); const HR = LV131[PK131.lvl][3], HR2 = HR * HR; for (const v of ai) { if (!v.mesh) continue; const far = d2(v) > HR2; if (far && v.mesh.visible) { v.mesh.visible = false; v.hid126 = 1; } else if (!far && v.hid126) { v.mesh.visible = true; v.hid126 = 0; } } HD126.vehA = act; };
+/* ışıklar: Point/Spot kapalı, en fazla 1 ortam + 1 yönlü */
+function lights131() { let amb = 0, dir = 0; scene.traverse(o => { if (!o.isLight) return; if (o.isPointLight || o.isSpotLight || o.isRectAreaLight) { const inRoom = typeof W3 !== "undefined" && o === W3.inLight; if (!(inRoom && G.indoor)) o.visible = false; return; } if (o.isAmbientLight || o.isHemisphereLight) { if (amb++ > 0) o.visible = false; } else if (o.isDirectionalLight) { if (dir++ > 0) o.visible = false; } }); PK131.lc = { amb, dir }; }
+/* menü açıkken 3D çizim yok */
+const MENU131 = ["pause", "map", "shop", "over"];
+function menuOpen131() { if (MENU131.includes(G.state)) return true; return !!document.querySelector("#settings.show, #st115.show, #ui125.show, #map124.show"); }
+{ const _rn131 = render; render = function () { try { PK131.fc++; if (PK131.fc % 6 === 0) PK131.skip = menuOpen131(); if (PK131.skip && PK131.fc > 30) return; if (G.state === "play") { if (!PK131.mig) migrate131(); if (PK131.fc % 120 === 0) lights131(); } } catch (e) { } return _rn131.apply(this, arguments); }; }
+
+</script>
+<script>
+/* =====================================================================
+   v.132 — HARİTA YAN PANELLER + ONLİNE ARKADAŞ BULMA
+   HARİTA
+   • Yatay ekranda yer kartları alttaki küçük şerit yerine haritanın SOLUNDA
+     ve SAĞINDA iki büyük dikey panelde (aşağı kaydırılır): büyük renkli
+     resimli rozet + kalın isim + mesafe. Sol: Ev, hastane, polis, itfaiye,
+     mağazalar, tamirciler… Sağ: camiler, saraylar, köprüler, parklar,
+     hayvanat bahçesi… Harita ortada kalır, telefonda okunur.
+   • Haritadaki rozetler telefonda daha büyük (en az 42 px).
+   • Eski harita bir yerden açılırsa bile otomatik yeni haritaya geçer.
+   ONLİNE (aynı odadaki arkadaşlar)
+   • Dünyada: her arkadaşın altında kendi renginde nabız gibi atan yer
+     halkası + uzaktan görünen renkli ışık sütunu; isim etiketinde mesafe
+     ("Ali · 120 m"), uzaklaştıkça etiket büyür.
+   • Ekran kenarı okları: görüş dışındaki arkadaş için kenarda renkli ok +
+     isim + mesafe.
+   • Haritada: arkadaşlar baş harfli renkli rozet + isim; yan panelin en
+     üstünde "ONLİNE ARKADAŞLAR" kartları → dokun: haritada vurgulanır ve
+     turkuaz rota ona çizilir (rota arkadaş hareket ettikçe yenilenir).
+   • Arkadaş 25 m yakınına gelince "👋 Ali yanında!" bildirimi.
+   • Arkadaşlar hiçbir mesafe gizlemesine takılmaz (her zaman bulunur).
+   ===================================================================== */
+const FR132 = { mk: new Map(), arrows: null, follow: null, fT: 0, near: new Set() };
+function peers132() { try { return typeof ON84 !== "undefined" && ON84.code ? onLive84().filter(p => p.cx !== undefined) : []; } catch (e) { return []; } }
+/* ---------- dünya işaretleri ---------- */
+function mk132(p) { let M = FR132.mk.get(p); if (M) return M; const col = new THREE.Color(p.col || "#ffd000"), g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.0, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); ring.position.y = 0.06; g.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.25, depthWrite: false })); disc.position.y = 0.05; g.add(disc);
+  const c = mkCanvas(8, 128), x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(255,255,255,1)"); x.fillStyle = gr; x.fillRect(0, 0, 8, 128); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 60, 10, 1, true), new THREE.MeshBasicMaterial({ color: col, map: canvasTex(c), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false })); beam.position.y = 30; g.add(beam);
+  g.traverse(o => { o.userData.noCol91 = 1; o.userData.mk132 = 1; o.frustumCulled = false; }); scene.add(g); M = { g, ring, beam, dist: -1 }; FR132.mk.set(p, M); return M; }
+function tag132(p, d) { const k = Math.round(d / 10) * 10; if (p.tag && p.tagD === k) return; p.tagD = k; const txt = p.n + " · " + (d >= 1000 ? (d / 1000).toFixed(1) + " km" : k + " m"); const c = mkCanvas(320, 64), g = c.getContext("2d"); g.font = '900 30px "Trebuchet MS",system-ui'; const wd = Math.min(314, g.measureText(txt).width + 30); g.fillStyle = "rgba(8,10,20,.82)"; const x0 = 160 - wd / 2; g.beginPath(); g.roundRect ? g.roundRect(x0, 8, wd, 46, 14) : g.rect(x0, 8, wd, 46); g.fill(); g.strokeStyle = p.col || "#ffd000"; g.lineWidth = 5; g.stroke(); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 160, 32);
+  if (!p.tag) { p.tag = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true, toneMapped: false })); p.tag.renderOrder = 10; scene.add(p.tag); } if (p.tag.material.map) p.tag.material.map.dispose(); p.tag.material.map = canvasTex(c); p.tag.material.needsUpdate = true; p.tag.userData.w132 = 4.2; }
+function world132(dt) { const me = G.pv || G.walker, P = peers132(), live = new Set(P), t = performance.now() / 1000; for (const [p, M] of FR132.mk) if (!live.has(p)) { scene.remove(M.g); FR132.mk.delete(p); } if (!me) return;
+  for (const p of P) { const M = mk132(p), d = Math.hypot(p.cx - me.x, p.cz - me.z); M.g.visible = true; M.g.position.set(p.cx, (p.cy || heightAt(p.cx, p.cz)), p.cz); const s = 1 + 0.18 * Math.sin(t * 5); M.ring.scale.set(s, 1, s); M.beam.visible = d > 22; M.beam.material.opacity = clamp((d - 22) / 60, 0, 0.6);
+    tag132(p, d); if (p.tag) { p.tag.visible = true; const sc = clamp(d / 20, 1, 4.5); p.tag.scale.set(4.2 * sc, 0.84 * sc, 1); p.tag.position.set(p.cx, (p.cy || 0) + 2.6 + sc * 0.4, p.cz); }
+    for (const k of ["ch", "car", "tag"]) if (p[k] && p[k].userData && p[k].userData.hid126) p[k].userData.hid126 = 0;
+    if (d < 25 && !FR132.near.has(p)) { FR132.near.add(p); popText("👋 " + p.n + " yanında!", p.col || "#ffd000", { size: 24, life: 1.6 }); } else if (d > 40) FR132.near.delete(p); }
+  /* takip rotası */ if (FR132.follow) { const p = FR132.follow; if (!live.has(p)) FR132.follow = null; else if (t - FR132.fT > 2) { FR132.fT = t; try { const q = nearestEdgePt(p.cx, p.cz) || { x: p.cx, z: p.cz }; G.wp = { x: q.x, z: q.z, name: p.n }; NAV.tgtKey = ""; NAV.path = navRoute(me.x, me.z, q.x, q.z); navBuildMesh(NAV.path); } catch (e) { } } } }
+/* ---------- ekran kenarı okları ---------- */
+function arrows132() { let box = FR132.arrows; if (!box) { box = FR132.arrows = document.createElement("div"); box.id = "fr132"; document.body.appendChild(box); const st = document.createElement("style"); st.textContent = "#fr132{position:fixed;inset:0;pointer-events:none;z-index:30}#fr132 .a{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:14px;background:rgba(8,10,20,.8);border:2.5px solid;color:#fff;font:900 13px system-ui;white-space:nowrap}#fr132 .a i{font-style:normal;display:inline-block;font-size:18px}"; document.head.appendChild(st); }
+  const me = G.pv || G.walker, P = G.state === "play" && me ? peers132() : []; const W = innerWidth, H = innerHeight, v = new THREE.Vector3(); let html = "";
+  for (const p of P) { v.set(p.cx, (p.cy || 0) + 1.5, p.cz).project(camera); const behind = v.z > 1, onScr = !behind && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.88; if (onScr) continue; let sx = v.x, sy = v.y; if (behind) { sx = -sx; sy = -sy; } const m = Math.max(Math.abs(sx), Math.abs(sy)) || 1; sx /= m; sy /= m; const px = W / 2 + sx * (W / 2 - 70), py = H / 2 - sy * (H / 2 - 50), ang = Math.atan2(-sy, sx) * 180 / Math.PI, d = Math.hypot(p.cx - me.x, p.cz - me.z);
+    html += `<div class="a" style="left:${px}px;top:${py}px;border-color:${p.col}"><i style="transform:rotate(${ang}deg);color:${p.col}">➤</i>${esc84(p.n)} · ${d >= 1000 ? (d / 1000).toFixed(1) + " km" : Math.round(d) + " m"}</div>`; } if (box.innerHTML !== html) box.innerHTML = html; }
+/* ---------- harita: yan paneller + arkadaşlar ---------- */
+{ const st = document.createElement("style"); st.textContent = `
+#map124 .side{position:absolute;top:calc(env(safe-area-inset-top,0px) + 58px);bottom:10px;width:clamp(150px,21vw,240px);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;flex-direction:column;gap:8px;padding:6px;scrollbar-width:none;touch-action:pan-y}
+#map124 .side::-webkit-scrollbar{display:none}#map124 .side.l{left:6px}#map124 .side.r{right:6px}
+#map124 .side h3{margin:4px 4px 0;font:900 12px system-ui;color:#ffd000;letter-spacing:.5px;text-shadow:0 1px 2px #000}
+#map124 .side .cd{width:auto;height:auto;min-height:58px;flex-direction:row;align-items:center;gap:10px;padding:8px 10px}
+#map124 .side .cd i{font-size:30px;line-height:30px}#map124 .side .cd b{font:900 15px/1.15 system-ui}#map124 .side .cd s{display:block;font:800 11px system-ui;opacity:.9;margin-top:2px}
+#map124 .side .cd .tx{display:flex;flex-direction:column;min-width:0}
+#map124 .side .cd.fr{border-width:3px}#map124 .side .av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 17px system-ui;color:#04030a;border:3px solid #fff;flex:0 0 auto}
+body.land124 #map124 .side{display:flex}body.land124 #map124 .bar{display:none}body.land124 #map124 .card{top:calc(env(safe-area-inset-top,0px) + 58px)}`; document.head.appendChild(st); }
+const LEFT132 = new Set(["ev", "hos", "pol", "fire", "store", "tamir", "avm", "bank", "pool"]);
+function sides132() { const el = el124(); let L = el.querySelector(".side.l"), R = el.querySelector(".side.r"); if (!L) { L = document.createElement("div"); L.className = "side l"; R = document.createElement("div"); R.className = "side r"; el.appendChild(L); el.appendChild(R); for (const S of [L, R]) { S.addEventListener("pointerdown", e => e.stopPropagation()); S.addEventListener("click", e => { const b = e.target.closest(".cd"); if (!b) return; e.stopPropagation(); if (b.dataset.p !== undefined) { const p = peers132()[+b.dataset.p]; if (p) { FR132.follow = p; FR132.fT = 0; M124.sel = null; M124.cx = p.cx; M124.cz = p.cz; M124.s = Math.max(M124.s, M124.fit * 1.8); card124(); try { sfxClick(); } catch (er) { } } return; } const Q = M124.list[+b.dataset.i]; if (Q) { FR132.follow = null; sel124(Q, true); } }); } }
+  const land = innerWidth > innerHeight * 1.15; document.body.classList.toggle("land124", land); if (!land) return; const me = G.pv || G.walker, Ls = M124.list, d = q => me ? Math.hypot(q.x - me.x, q.z - me.z) : 0, card = (q, i) => `<div class="cd${M124.sel === q ? " on" : ""}" data-i="${i}" style="background:${grad124(q)}"><i>${q.icon}</i><div class="tx"><b>${esc84(q.name)}</b><s>${dist124(q)}</s></div></div>`;
+  const li = Ls.map((q, i) => [q, i]).filter(([q]) => LEFT132.has(q.t)).sort((a, b) => a[0].t === "ev" ? -1 : b[0].t === "ev" ? 1 : d(a[0]) - d(b[0])), ri = Ls.map((q, i) => [q, i]).filter(([q]) => !LEFT132.has(q.t)).sort((a, b) => d(a[0]) - d(b[0]));
+  const P = peers132(); let fr = ""; if (P.length) { fr = `<h3>🟢 ONLİNE ARKADAŞLAR</h3>` + P.map((p, i) => { const dd = me ? Math.hypot(p.cx - me.x, p.cz - me.z) : 0; return `<div class="cd fr${FR132.follow === p ? " on" : ""}" data-p="${i}" style="background:linear-gradient(145deg,${p.col}55,#0b1022);border-color:${p.col}"><span class="av" style="background:${p.col}">${esc84((p.n || "?")[0].toUpperCase())}</span><div class="tx"><b>${esc84(p.n)}</b><s>${dd >= 1000 ? (dd / 1000).toFixed(1) + " km" : Math.round(dd) + " m"} · dokun: rota</s></div></div>`; }).join(""); }
+  const hl = `<h3>📍 YAKININDAKİ HİZMETLER</h3>` + li.map(([q, i]) => card(q, i)).join(""), hr = fr + `<h3>🗺 GEZİLECEK YERLER</h3>` + ri.map(([q, i]) => card(q, i)).join("");
+  const k = hl.length + "|" + hr.length + "|" + (M124.sel ? M124.sel.name : "") + "|" + P.map(p => Math.round(Math.hypot(p.cx - (me ? me.x : 0), p.cz - (me ? me.z : 0)) / 10)).join(","); if (L.dataset.k !== k) { L.dataset.k = k; L.innerHTML = hl; R.innerHTML = hr; } }
+/* harita: yatayda ortadaki alana sığdır */
+{ const _om132 = openMap; openMap = function () { const r = _om132.apply(this, arguments); try { if (M124.open) { const land = innerWidth > innerHeight * 1.15; document.body.classList.toggle("land124", land); if (land) { const sw = Math.min(240, Math.max(150, innerWidth * 0.21)) * 2 + 24; M124.fit = Math.min((innerWidth - sw) / MW, (innerHeight - 80) / MH); M124.s = Math.max(M124.fit * 1.25, Math.min(M124.s, 4)); } sides132(); } } catch (e) { console.warn("v132 harita", e); } return r; }; }
+/* rozetleri telefonda büyüt + arkadaşları çiz */
+{ const _bd132 = badge124; badge124 = function (c, Q, x, y, R, sel, t) { const k = IS_TOUCH ? 1.25 : 1; return _bd132.call(this, c, Q, x, y, Math.max(R * k, 21), sel, t); }; }
+{ const _dr132 = draw124; draw124 = function () { const r = _dr132.apply(this, arguments); try { const cv = M124.cv, c = cv.getContext("2d"), t = performance.now(); for (const p of peers132()) { const [x, y] = w2s124(p.cx, p.cz), ph = (t / 700) % 1, fol = FR132.follow === p; c.strokeStyle = p.col; c.globalAlpha = 1 - ph; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 16 + ph * 22, 0, TAU); c.stroke(); c.globalAlpha = 1; c.fillStyle = p.col; c.beginPath(); c.arc(x, y, fol ? 17 : 14, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = "#fff"; c.stroke(); c.fillStyle = "#04030a"; c.font = "900 15px system-ui"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText((p.n || "?")[0].toUpperCase(), x, y + 1); c.font = "900 13px system-ui"; c.lineWidth = 4; c.strokeStyle = "#000"; c.strokeText(p.n, x, y + 27); c.fillStyle = p.col; c.fillText(p.n, x, y + 27); } if (M124.fc132 = ((M124.fc132 || 0) + 1) % 15, M124.fc132 === 0) sides132(); } catch (e) { } return r; }; }
+/* eski harita açılırsa yeni haritaya geç (önbellekte kalmış çağrılar için) */
+try { const bm = document.getElementById("bigMap"); if (bm && window.MutationObserver) new MutationObserver(() => { if (bm.classList.contains("show") && !M124.open && G.state === "map") { try { G.state = "play"; openMap(); } catch (e) { } } }).observe(bm, { attributes: true, attributeFilter: ["class"] }); } catch (e) { }
+/* arkadaş nesnelerini mesafe gizlemesinden muaf tut */
+{ const _hs132 = hideScan126; hideScan126 = function () { const r = _hs132.apply(this, arguments); try { const peerObj = new Set(); for (const p of (typeof ON84 !== "undefined" ? ON84.peers.values() : [])) for (const k of ["ch", "car", "tag", "bub"]) if (p[k]) peerObj.add(p[k]); for (const M of FR132.mk.values()) peerObj.add(M.g); for (let i = HD126.list.length - 1; i >= 0; i--) { const H = HD126.list[i]; if (peerObj.has(H.o) || (H.o.userData && H.o.userData.mk132)) { if (H.hid) H.o.visible = true; HD126.list.splice(i, 1); } } } catch (e) { } return r; }; }
+{ const _rn132 = render; let last = performance.now(), aT = 0; render = function () { const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; try { if (G.state === "play") { world132(dt); if (now - aT > 120) { aT = now; arrows132(); } } else if (FR132.arrows && FR132.arrows.innerHTML) FR132.arrows.innerHTML = ""; } catch (e) { if (!FR132.err) { FR132.err = String(e.message); console.warn("v132", e); } } return _rn132.apply(this, arguments); }; }
 
 </script>
 <div id="fpsBox" style="position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 64px);z-index:60;font:700 13px/1.2 monospace;color:#7affc0;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:7px;pointer-events:none;display:none"></div>
