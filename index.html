@@ -7095,7 +7095,7 @@ const GLB_RAW = {"car_police": "H4sIAAAAAAAC/817C3xT1f34aZM0aZv2JqFvCgl9o33c3Hvz
    Tek dosya: grafikler three.js ile kodla, sesler Web Audio ile üretilir.
    Birim: 1 = 1 metre. x doğu, z güney, y yukarı.
    ===================================================================== */
-const VER = "v.116";
+const VER = "v.117";
 const MW = 2000, MH = 1400;            // harita boyutu (metre)
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(170219);
@@ -7667,7 +7667,7 @@ function texClouds() {
 /* ---------------- Renderer, ışık, gök ---------------- */
 function initRenderer() {
   renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false, powerPreference: "high-performance" }); /* v.114: PERFORMANS BEKÇİSİ — kenar yumuşatma kapalı */ /* v.78: Orta/Yüksek kenar yumuşatma açık · v.73: kenar yumuşatma kapalı (mobil 60 FPS) */
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); /* v.114: pixelRatio ≤ 1.25 */
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0) /* v.117 */); /* v.114: pixelRatio ≤ 1.25 */
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap; /* v.114: gölge kapalı */
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(62, 1, 0.3, 2400);
@@ -17532,7 +17532,7 @@ function deformHead64(x, y, z) { const yy = y / 0.1266, fr = Math.max(0, z / 0.1
   if (Math.abs(y - 0.06) < 0.016 && z > 0.05) z += 0.005 * (1 - Math.abs(y - 0.06) / 0.016) * Math.min(1, (0.07 - Math.min(0.07, Math.abs(ax - 0.04))) / 0.07);
   if (z > 0) z += 0.0045 * fr * Math.exp(-((x / 0.026) ** 2 + ((y + 0.05) / 0.013) ** 2));
   return [x, y, z]; }
-function head64() { if (C64.head) return C64.head; const C = 40, R = 28, pos = [], uv = [], idx = [];
+function head64() { if (C64.head) return C64.head; const C = 24, R = 16 /* v.117: 40×28 → 24×16 (düşük poligon baş) */, pos = [], uv = [], idx = [];
   for (let j = 0; j <= R; j++) { const th = j / R * Math.PI; for (let i = 0; i <= C; i++) { const ph = -Math.PI + i / C * TAU, [x, y, z] = deformHead64(0.112 * Math.sin(th) * Math.sin(ph), 0.1266 * Math.cos(th), 0.1154 * Math.sin(th) * Math.cos(ph)); pos.push(x, y + HEAD_C, z); uv.push(fu64(ph), fv64(y)); } }
   for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { const a = j * (C + 1) + i, b = a + C + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); seam64(g); return (C64.head = g); }
@@ -18378,7 +18378,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && AU
 function pr66() { if (typeof renderer === "undefined" || !renderer || renderer._pr66) return; const cap = Math.min(window.devicePixelRatio || 1, 2.5) /* v.78: üst sınır kaliteye göre prCap78 */, f = renderer.setPixelRatio.bind(renderer); renderer.setPixelRatio = v => f(Math.min(v || 1, cap)); renderer._pr66 = cap; renderer.setPixelRatio(renderer.getPixelRatio()); if (typeof P57 !== "undefined") P57.prMax = Math.min(P57.prMax || cap, cap); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }
 { const _aq = applyQuality; applyQuality = function () { pr66(); const r = _aq.apply(this, arguments); if (typeof P57 !== "undefined" && renderer._pr66) P57.prMax = Math.min(P57.prMax || renderer._pr66, renderer._pr66); renderer.shadowMap.autoUpdate = false; return r; }; }
 { const _at = applyTimeOfDay; applyTimeOfDay = function () { const r = _at.apply(this, arguments); try { pr66(); ui66Init(); } catch (e) { console.error("ui66", e); } return r; }; }
-if (typeof st64Init === "function") { const _si = st64Init; st64Init = function () { const r = _si.apply(this, arguments); try { if (ST64.R) ST64.R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25)); } catch (e) { } return r; }; }
+if (typeof st64Init === "function") { const _si = st64Init; st64Init = function () { const r = _si.apply(this, arguments); try { if (ST64.R) ST64.R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0) /* v.117 */); } catch (e) { } return r; }; }
 /* v.66: hız göstergesi yeni düğme dizilimiyle çakışmasın (yatayda KORNA/İN'in solunda, dikeyde joystick'in üstünde) */
 const _drawSpeedo66 = drawSpeedo;
 drawSpeedo = function (c, x, y, r) { if (UI66.on && IS_TOUCH) { if (CH > CW) { x = 66; y = CH - 262; r = Math.min(r, 46); } else { x = CW - 322; y = CH - 58; } } return _drawSpeedo66(c, x, y, r); };
@@ -24767,6 +24767,100 @@ function drv116Tick() { const me = G.pv || G.walker || camera.position; if (!me 
     const c = v.mesh.userData.c116, s = c.seat, ch = D.ch, sc = ch.scale.y; ch.position.set(s[0], Math.min(s[1] + 0.12 - HIP_Y * sc, c.roof - 0.05 - 1.5 * sc), s[2]); v.mesh.add(ch); D.v = v; } }
 { const _uv116 = updateVendors; updateVendors = function (dt) { const r = _uv116.apply(this, arguments); try { V116.t += dt; if (V116.t > 0.3) { V116.t = 0; drv116Tick(); pg116(); } } catch (e) { } return r; }; }
 pg116();
+
+</script>
+<script>
+/* =====================================================================
+   v.117 — ACİL PERFORMANS KURTARMA (6 FPS / 333 ms donma → akıcı)
+   Ölçüm (v.116, telefon profili): karede 1,0–1,5 MİLYON üçgen, 300–1050
+   çizim çağrısı. Asıl yük: her biri ~16–20 bin üçgenli derili karakterler
+   (sahnede 50–100 tane, mesafeden bağımsız çiziliyordu) + 208 m'ye kadar
+   çizilen 1.486 üçgenli ağaçlar + karakter gövdesi yeniden kurulumları
+   (skBuild, 8 sn'de 247 kez → 20–50 ms'lik takılmalar). Hiçbir şey SİLİNMEDİ.
+   1) ARAÇ CAMLARI & İÇİ: trafik ve park halindeki tüm araçların camları
+      OPAK koyu füme (transparent:false); koltuk/direksiyon/konsol ve
+      trafik şoförleri kaldırıldı. Şeffaf cam + görünen iç mekân yalnız
+      OYUNCUNUN O AN SÜRDÜĞÜ TEK ARAÇTA açılır (inince geri kapanır).
+   2) AĞAÇ / PALMİYE / SOKAK EŞYASI: zaten InstancedMesh; örnek başına
+      mesafe kesmesi 208 m → 85 m (düşük FPS'te 70 m). Kent Ormanı dahil.
+   3) RENDERER: antialias:false + powerPreference:"high-performance"
+      (zaten), piksel oranı 1,0'a KİLİTLİ, shadowMap kapalı, ışıklarda
+      castShadow kapalı.
+   4) GÖRÜŞ: camera.far ≤ 240 m (serbest kamera hariç). Yayalar, araçlar,
+      sokak eşyaları, ağaç detayları 85 m dışında gizli; derili karakterler
+      45 m dışında hiç çizilmez. Mağaza/karakol/poligon odasındayken şehir
+      hiç çizilmez (oda gökyüzünde, altındaki şehir boşuna çiziliyordu). İç mekânlar (mağazalar, karakol, poligon,
+      camiler, kuleler) zaten yalnız içerideyken; villa iç katları 45 m.
+   5) KARAKTER: aynı görünüş tekrar kurulmaz (48'lik önbellek); yeni
+      gövdeler düşük poligon (gövde/kol/bacak dilimleri yarıya, baş
+      2.240 → ~770 üçgen) → karakter başına ~16 bin → ~6–7 bin üçgen.
+   6) CPU: kare başına tek odak noktası, kare mesafe (dx²+dz²); oyuncuya
+      60 m'den uzak araç yapay zekâsı ve yaya güncellemesi 6 karede bir
+      (biriken dt ile), vapur ve lunapark animasyonu 3 karede bir.
+   ===================================================================== */
+const V117 = { fr: 0, f: null, id: 0, sk: [], skT: 0, cT: 0, cur: null, curMesh: null, LIM: 85, CH: 45, LP: false, opq: null, glT: null, tnT: null };
+/* ---------- 3) renderer ---------- */
+function rLock117() { try { renderer.shadowMap.enabled = false; if (!V117.pr) { V117.pr = true; const _sp117 = renderer.setPixelRatio.bind(renderer); renderer.setPixelRatio = v => _sp117(Math.min(v || 1, 1)); } if (renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); if (typeof resize === "function") resize(); } scene.traverse(o => { if (o.isLight && o.castShadow) o.castShadow = false; }); } catch (e) { } }
+/* ---------- 2+4) mesafe kesmesi ---------- */
+if (typeof perf45T === "function") { perf45T = function (r) { const L = (typeof PF114 !== "undefined" && PF114.lim) || V117.LIM; if (r > 45) return 1e6; if (r < 12) return L; return Math.max(L, r * 8); }; }
+/* ---------- 5) karakter: düşük poligon + önbellek ---------- */
+{ const C = (k, f) => { try { const O = THREE[k]; if (!O) return; THREE[k] = class extends O { constructor(...a) { if (V117.LP) f(a); super(...a); } }; } catch (e) { } };
+  C("SphereGeometry", a => { a[1] = Math.max(6, Math.round((a[1] || 32) * 0.5)); a[2] = Math.max(4, Math.round((a[2] || 16) * 0.5)); });
+  C("CylinderGeometry", a => { a[3] = Math.max(5, Math.round((a[3] || 32) * 0.5)); if (a[4]) a[4] = Math.max(1, Math.round(a[4] * 0.5)); });
+  C("TorusGeometry", a => { a[2] = Math.max(3, Math.round((a[2] || 12) * 0.5)); a[3] = Math.max(6, Math.round((a[3] || 48) * 0.5)); });
+  C("CapsuleGeometry", a => { a[2] = Math.max(1, Math.round((a[2] || 4) * 0.5)); a[3] = Math.max(4, Math.round((a[3] || 8) * 0.5)); }); }
+if (typeof lathe64 === "function") { const _la117 = lathe64; lathe64 = function (pts, seg, fn) { return _la117.call(this, pts, V117.LP ? Math.max(8, Math.round(seg * 0.5)) : seg, fn); }; }
+if (typeof shell64 === "function") { const _sh117 = shell64; shell64 = function (o) { if (V117.LP && o && o.cols) o = Object.assign({}, o, { cols: Math.max(14, Math.round(o.cols * 0.5)), rows: Math.max(5, Math.round((o.rows || 10) * 0.6)) }); return _sh117.call(this, o); }; }
+try { if (typeof PC64 !== "undefined" && PC64.clear) PC64.clear(); if (typeof C64 !== "undefined") for (const k of Object.keys(C64)) if (k !== "ver") delete C64[k]; } catch (e) { }
+const SKC117 = new Map();
+if (typeof skBuild64 === "function") { const _sk117 = skBuild64; skBuild64 = function (L) { let key = null; try { key = JSON.stringify(L); } catch (e) { } const hit = key && SKC117.get(key); if (hit) { SKC117.delete(key); SKC117.set(key, hit); return hit; }
+    V117.LP = true; let g; try { g = _sk117.apply(this, arguments); } finally { V117.LP = false; }
+    if (key && g) { const real = g.dispose.bind(g); g.dispose = function () { }; g.userData.disp117 = real; SKC117.set(key, g); if (SKC117.size > 48) { const k0 = SKC117.keys().next().value, g0 = SKC117.get(k0); SKC117.delete(k0); try { g0.userData.disp117(); } catch (e) { } } } return g; };
+  try { skBuild = skBuild64; } catch (e) { } }
+/* derili karakterler: 60 m dışında çizilmez (katman maskesi; görünürlük bayrağına dokunmaz) */
+function chScan117() { const L = []; scene.traverse(o => { if (o.isSkinnedMesh) L.push(o); }); V117.sk = L; }
+function chCull117() { const f = V117.f; if (!f) return; const lim2 = V117.CH * V117.CH; for (const o of V117.sk) { if (!o.parent) continue; const e = o.matrixWorld.elements, dx = e[12] - f.x, dz = e[14] - f.z, far = dx * dx + dz * dz > lim2;
+    if (far) { if (!o.userData.h117) { o.userData.h117 = 1; o.userData.m117 = o.layers.mask; o.layers.mask = 0; } } else if (o.userData.h117) { o.userData.h117 = 0; o.layers.mask = o.userData.m117 || 1; } } }
+/* küçük instanced gruplar (<24 kopya: ağaç / palmiye / sokak eşyası öbekleri) taban sistemin örnek
+   kesmesine girmiyordu → 400 m'deki ağaçlar bile 1.486 üçgenle çiziliyordu. Statik kopyaların dünya
+   konumları bir kez okunur; en yakın kopya LIM + yarıçaptan uzaksa tüm grup katman maskesiyle gizlenir. */
+function inScan117() { const pm = new Set(); try { for (const k in PM) pm.add(PM[k]); } catch (e) { } const L = V117.ins || (V117.ins = []), have = new Set(L.map(q => q.M)); const m4 = new THREE.Matrix4();
+  scene.traverse(o => { if (!o.isInstancedMesh || have.has(o) || o.userData.p45 !== null || pm.has(o) || (o.instanceMatrix.usage === THREE.DynamicDrawUsage && !(typeof dyn73Set === "function" && dyn73Set().has(o))) || o.count < 1 || o.count >= 24) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius; if (r > 12) return;
+    o.updateMatrixWorld(); const P = new Float32Array(o.count * 2); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); P[i * 2] = m4.elements[12]; P[i * 2 + 1] = m4.elements[14]; } L.push({ M: o, P, n: o.count, r, h: false }); }); }
+function inCull117() { const f = V117.f, L = V117.ins; if (!f || !L || !L.length) return; const lim = ((typeof PF114 !== "undefined" && PF114.lim) || V117.LIM); const n = L.length, step = Math.ceil(n / 3); for (let k = 0; k < step; k++) { V117.ii = ((V117.ii || 0) + 1) % n; const D = L[V117.ii], M = D.M; if (!M.parent) continue;
+    if (M.count !== D.n) { D.n = Math.min(M.count, D.P.length / 2); } const R = lim + D.r, R2 = R * R; let near = false; for (let i = 0; i < D.n; i++) { const dx = D.P[i * 2] - f.x, dz = D.P[i * 2 + 1] - f.z; if (dx * dx + dz * dz < R2) { near = true; break; } }
+    if (!near && !D.h) { D.h = true; D.m = M.layers.mask; M.layers.mask = 0; } else if (near && D.h) { D.h = false; M.layers.mask = D.m || 1; } } }
+/* ---------- 1) araç camı / iç mekân ---------- */
+function opq117() { return V117.opq || (V117.opq = new THREE.MeshStandardMaterial({ color: 0x1b252f, metalness: 0.55, roughness: 0.08, envMapIntensity: 1.4 })); }
+function glassFix117(M) { if (M.v117) return; M.v117 = 1; for (const [k, hex] of [["glass", 0x1b252f], ["tint", 0x10161c]]) { const m = M[k]; if (!m) continue; m.transparent = false; m.opacity = 1; m.depthWrite = true; m.color.setHex(hex); m.metalness = 0.55; m.roughness = 0.08; m.needsUpdate = true; } if (M.seat) M.seat.color.setHex(0x5a3622); if (M.inter) M.inter.color.setHex(0x23252b); }
+car116 = function (type, g, top, rot) { const Sg = g.getObjectByName("skin76"); if (!Sg) return; const real = type === "sedan76" ? "taxi" : type, P = parts76(type, !rot), S = P.S, M = mats76(rot), ints = [], gls = [];
+  if (rot) { glassFix117(M); Sg.traverse(o => { if (!o.isMesh) return; if (o.material === M.inter || o.material === M.seat) { ints.push(o); o.visible = false; } else if (o.material === M.glass || o.material === M.tint) gls.push(o); }); }
+  else { const tm = Sg.children.find(o => o.isMesh && o.material === V76.trimM); if (tm) tm.geometry = cgeo116(type + "|T117", () => { const C = [], put = (L, hex) => { for (const q of L) C.push(clean74(q.clone(), hex)); }; put(P.black, 0x141518); put(P.chrome, 0xd8dbe0); put(P.lens, 0xdfe8f2); put(P.glass, 0x1b252f); put(P.tint, 0x10161c); return mergeGeos(C); }); }
+  if (real === "suv" || real === "sport") { const sr = cgeo116(real + "|SR116", () => { const len = Math.max(0.5, (S.xc - S.xd) * 0.72), wid = S.W * 0.4, cx = (S.xc + S.xd) / 2; return { fr: roundBox(len + 0.04, 0.01, wid + 0.04, 0.02).translate(cx, S.roof + 0.004, 0), gl: roundBox(len, 0.012, wid, 0.02).translate(cx, S.roof + 0.011, 0) }; }); Sg.add(new THREE.Mesh(sr.fr, M.black), new THREE.Mesh(sr.gl, opq117())); }
+  if (P.grille && P.grille.length) { const em = cgeo116(real + "|EM116", () => { const bb = new THREE.Box3(); for (const q of P.grille) { if (!q.boundingBox) q.computeBoundingBox(); bb.union(q.boundingBox); } return mergeGeos([new THREE.CylinderGeometry(0.05, 0.05, 0.014, 22).rotateZ(Math.PI / 2).translate(bb.max.x + 0.01, (bb.min.y + bb.max.y) / 2, 0), new THREE.TorusGeometry(0.05, 0.007, 6, 22).rotateY(Math.PI / 2).translate(bb.max.x + 0.017, (bb.min.y + bb.max.y) / 2, 0)]); }); Sg.add(new THREE.Mesh(em, embM116())); }
+  const ix = (S.xa + S.bp) / 2 - 0.05; top.userData.c116 = { seat: [ix - 0.1, S.belt - 0.3, -0.36], roof: S.roof }; top.userData.i116 = ints; top.userData.g117 = gls; top.userData.body117 = g.userData.body || null; };
+/* trafik şoförleri tamamen kapalı */
+V116.drvN = 0; drv116Tick = function () { for (const D of V116.drv) { if (D.ch.parent) D.ch.parent.remove(D.ch); D.v = null; } };
+function glT117(m) { const k = m === (mats76(true).tint) ? "tnT" : "glT"; if (!V117[k]) { const t = m.clone(); t.transparent = true; t.opacity = 0.45; t.depthWrite = false; t.color.setHex(k === "tnT" ? 0x1a222c : 0x2a3a48); t.needsUpdate = true; V117[k] = t; } return V117[k]; }
+function curCar117() { const v = G.pv, mesh = v && v.mesh; if (V117.cur === v && V117.curMesh === mesh) return; const old = V117.curMesh;
+  if (old && old.userData.g117) { for (const o of old.userData.g117) if (o.userData.m117) { o.material = o.userData.m117; o.userData.m117 = null; } for (const o of old.userData.i116 || []) o.visible = false; const b = old.userData.body117; if (b && b.side !== THREE.FrontSide) { b.side = THREE.FrontSide; b.needsUpdate = true; } }
+  V117.cur = v; V117.curMesh = mesh; if (mesh && mesh.userData.g117) { for (const o of mesh.userData.g117) { o.userData.m117 = o.material; o.material = glT117(o.material); } for (const o of mesh.userData.i116 || []) o.visible = true; const b = mesh.userData.body117; if (b && b.side !== THREE.DoubleSide) { b.side = THREE.DoubleSide; b.needsUpdate = true; } } }
+/* önceden kurulmuş araçlar (yükleme sırasında) için güvenlik: şeffaf v.116 camları opak yap, iç mekânı gizle */
+function oldCars117() { try { const M = mats76(true); glassFix117(M); for (const v of G.veh || []) { const m = v.mesh; if (!m || m.userData.fix117) continue; m.userData.fix117 = 1; if (v === G.pv) continue; m.traverse(o => { if (!o.isMesh) return; if (V116.gl && o.material === V116.gl) o.material = opq117(); if (o.userData.int116 || (V116.im && o.material === V116.im)) o.visible = false; }); for (const o of m.userData.i116 || []) o.visible = false; } } catch (e) { } }
+/* ---------- iç mekândayken dış dünya hiç çizilmez (oda gökyüzünde; altındaki şehir boşuna çiziliyordu) ---------- */
+function indoor117() { const B = G.indoor, room = B && B.roomG;
+  if (room && !V117.inH) { V117.inH = []; for (const c of scene.children) { if (c === room || c.isLight || c.isCamera || c === G.walkerMesh || (c.userData && c.userData.keepIn117)) continue; if (c.visible) { c.visible = false; V117.inH.push(c); } } }
+  else if (!room && V117.inH) { for (const c of V117.inH) c.visible = true; V117.inH = null; }
+  else if (room && V117.inH && V117.inRoom !== room) { for (const c of V117.inH) c.visible = true; V117.inH = null; } V117.inRoom = room || null; }
+/* ---------- 6) CPU kısma ---------- */
+if (typeof aiUpdate === "function") { const _ai117 = aiUpdate; aiUpdate = function (v, dt) { const f = V117.f; if (f && v !== G.pv) { const dx = v.x - f.x, dz = v.z - f.z; if (dx * dx + dz * dz > 3600) { v._a117 = (v._a117 || 0) + dt; const id = v._i117 || (v._i117 = ++V117.id); if ((V117.fr + id) % 6 !== 0) return; dt = Math.min(v._a117, 0.12); v._a117 = 0; } else v._a117 = 0; } return _ai117.call(this, v, dt); }; }
+if (typeof pedUpdate === "function") { const _pu117 = pedUpdate; pedUpdate = function (p, dt) { const f = V117.f; if (f) { const dx = p.x - f.x, dz = p.z - f.z; if (dx * dx + dz * dz > 3600 && !p.pax && !p.fight && !p.down) { p._a117 = (p._a117 || 0) + dt; const id = p._i117 || (p._i117 = ++V117.id); if ((V117.fr + id) % 6 !== 0) return; dt = Math.min(p._a117, 0.15); p._a117 = 0; } else p._a117 = 0; } return _pu117.call(this, p, dt); }; }
+if (typeof updateFerries === "function") { const _uf117 = updateFerries; let acc = 0; updateFerries = function (dt) { acc += dt; if (V117.fr % 3 !== 0) return; const d = Math.min(acc, 0.15); acc = 0; return _uf117.call(this, d); }; }
+if (typeof updateFun === "function") { const _ufn117 = updateFun; let acc = 0; updateFun = function (dt) { acc += dt; if (!G.ride && V117.fr % 3 !== 0) return; const d = Math.min(acc, 0.15); acc = 0; return _ufn117.call(this, d); }; }
+{ const _up117 = update; update = function (dt) { V117.fr++; try { const f = focusPt(); V117.f = f; if (typeof PF114 !== "undefined") { const L = PF114.low ? 70 : V117.LIM; if (PF114.lim !== L) PF114.lim = L; } } catch (e) { } const r = _up117.apply(this, arguments);
+    try { indoor117(); curCar117(); const now = performance.now(); if (now - (V117.skN || 0) > 2000) { V117.skN = now; chScan117(); oldCars117(); inScan117(); if (V117.fr % 600 === 0) rLock117(); } if (now - (V117.cN || 0) > 200) { V117.cN = now; chCull117(); inCull117(); }
+      if (!(typeof freeCamOn === "function" && freeCamOn()) && camera.far > 240) { camera.far = 240; camera.updateProjectionMatrix(); } } catch (e) { } return r; }; }
+rLock117(); setTimeout(rLock117, 3000); setTimeout(rLock117, 12000);
 
 </script>
 <div id="fpsBox" style="position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 64px);z-index:60;font:700 13px/1.2 monospace;color:#7affc0;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:7px;pointer-events:none;display:none"></div>
