@@ -7095,7 +7095,7 @@ const GLB_RAW = {"car_police": "H4sIAAAAAAAC/817C3xT1f34aZM0aZv2JqFvCgl9o33c3Hvz
    Tek dosya: grafikler three.js ile kodla, sesler Web Audio ile üretilir.
    Birim: 1 = 1 metre. x doğu, z güney, y yukarı.
    ===================================================================== */
-const VER = "v.136";
+const VER = "v.137";
 const MW = 2000, MH = 1400;            // harita boyutu (metre)
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(170219);
@@ -27399,6 +27399,107 @@ if (typeof peLights119 === "function") { const LT = { list: [], t: -1e9 }; peLig
   for (const o of LT.list) { if ((o.isPointLight || o.isSpotLight) && o !== (W3 && W3.inLight) && o.visible) { o.visible = false; o.intensity = 0; } if (o.castShadow) o.castShadow = false; } try { renderer.shadowMap.enabled = false; if (renderer.getPixelRatio() > 1) renderer.setPixelRatio(1); } catch (e) { } }; }
 /* gizleme taraması: muafiyet kontrolleri yalnız YENİ eklenen nesnelere uygulanır (eskiden her taramada tüm liste baştan dolaşılıyordu) */
 if (typeof hideScan126 === "function") { const _hs = hideScan126; hideScan126 = function () { const old = HD126.list; HD126.list = []; try { return _hs.apply(this, arguments); } finally { const nw = HD126.list; HD126.list = old; for (const h of nw) old.push(h); } }; }
+
+</script>
+<script>
+/* =====================================================================
+   v.137 — AYARLAR KALICI · NİŞANDA SEÇME HAKKI · SİLAHÇI YENİLEME
+   (proje-2 3 Kardeşler Taksi ve proje-5 ETA ortak)
+   1) AYARLAR: Grafik kalitesine "Otomatik" seçeneği eklendi.
+      • Otomatik: oyun FPS'e göre kademeyi kendisi ayarlar (eskisi gibi).
+      • Düşük / Orta / Yüksek elle seçilirse KAYDEDİLİR ve oyun artık kendiliğinden
+        değiştirmez; çözünürlük 0.75x / 1x elle seçilirse aynen uygulanır.
+   2) NİŞAN: Silahlı iken sağdaki silah kutusunun altında
+      • "🎯 OTO / ✋ SERBEST" düğmesi: OTO'da oyun en yakın hedefe yardım eder,
+        SERBEST'te mermi tam ekranın ortasındaki nişangaha gider (sen seçersin).
+      • "⟳ HEDEF" düğmesi: OTO'da hedefler arasında sen geçiş yaparsın.
+      • Ekranda bir kişiye/araca kısa dokunarak da hedefi sen seçersin.
+      • Ayarlar'da da "Nişan alma: Otomatik yardım / Serbest" seçimi var (kaydedilir).
+   3) Polis memurlarının kasketi her zaman görünür; poligon cam kapısı açık durur;
+      SİLAHÇI · AV & POLİGON dükkânlarında detaylı 3D silahlar, ışıklı raf,
+      üniformalı satıcı ve çelik yelek mankeni (iç detaylar yalnız 40 m içinde).
+   ===================================================================== */
+const Q137 = { err: 0 };
+/* ---------------- 1) AYARLAR ---------------- */
+function qAuto137() { try { return SV.set.qAuto !== false; } catch (e) { return true; } }
+function qLvl137() { const q = (SV.set && SV.set.quality) || "ultra"; return q === "dusuk" ? 3 : q === "yuksek" ? 1 : 0; }
+function resManual137() { const r = SV.set && SV.set.res; return r && r !== "auto" ? +r : 0; }
+function prFix137() { try { const r = resManual137(); if (!r || typeof renderer === "undefined") return; const want = Math.min(window.devicePixelRatio || 1, r); if (Math.abs(renderer.getPixelRatio() - want) > 0.01) renderer.setPixelRatio(want); } catch (e) { } }
+if (typeof quality126 === "function" && typeof PK131 !== "undefined") { const _q = quality126; quality126 = function (dtMs) { if (qAuto137()) return _q.apply(this, arguments);
+    PK131.ft.push(dtMs); if (PK131.ft.length > 15) PK131.ft.shift(); if (PK131.ft.length >= 15) PK131.fps = 1000 / (PK131.ft.reduce((a, b) => a + b, 0) / 15);
+    const L = qLvl137(); if (PK131.lvl !== L) { PK131.lvl = L; try { applyQ126(); } catch (e) { } }
+    try { const box = document.getElementById("fpsBox"); if (box) { const tag = " K" + L + " (elle)"; if (!/ K\d( \(elle\))?/.test(box.textContent)) box.textContent += tag; else box.textContent = box.textContent.replace(/ K\d( \(elle\))?/, tag); } } catch (e) { } }; }
+if (typeof autoLow131 === "function") { autoLow131 = function (fps) { if (!qAuto137()) { PK131.low = 0; return; } if (fps < 30) PK131.low += 1; else PK131.low = 0;
+    if (PK131.low >= 6 && SV.set.quality !== "dusuk") { SV.set.quality = "dusuk"; try { persist(true); } catch (e) { } try { applyQuality(); } catch (e) { } PK131.low = 0; hint("Akıcılık için grafik otomatik Düşük yapıldı (Ayarlar › Grafik › Otomatik)", 2.5); } }; }
+if (typeof applyQ126 === "function") { const _a = applyQ126; applyQ126 = function () { const r = _a.apply(this, arguments); prFix137(); return r; }; }
+setInterval(prFix137, 1000);
+/* ayarlar ekranı: Otomatik düğmesi + nişan seçimi */
+function setUI137() { const card = document.querySelector("#settings .card"); if (!card || card.querySelector("[data-qa]")) return;
+  const qb = card.querySelector('[data-q="dusuk"]'); if (qb) { const b = document.createElement("button"); b.className = "sg"; b.dataset.qa = "1"; b.textContent = "Otomatik"; qb.parentNode.insertBefore(b, qb); const hp = qb.parentNode.nextElementSibling; if (hp && hp.classList.contains("setHint")) hp.innerHTML = "<b>Otomatik</b>: oyun FPS'e göre kendisi ayarlar. <b>Düşük/Orta/Yüksek</b> elle seçilirse kaydedilir ve değişmez. Telefonda Düşük önerilir."; }
+  const rs = card.querySelector('[data-res="auto"]'); const host = rs ? rs.parentNode : null; if (host) { const h = document.createElement("h3"); h.textContent = "Nişan alma (silah)"; const d = document.createElement("div"); d.className = "seg"; d.innerHTML = '<button class="sg" data-aim="oto">🎯 Otomatik yardım</button><button class="sg" data-aim="serbest">✋ Serbest (ben seçerim)</button>'; const p = document.createElement("p"); p.className = "setHint"; p.style.cssText = "margin:4px 2px 0;font-size:12px;opacity:.75"; p.innerHTML = "Otomatik: oyun en yakın hedefe yardım eder, <b>⟳ HEDEF</b> ile ya da ekrana dokunarak hedefi sen değiştirirsin. Serbest: mermi ekranın ortasındaki nişangaha gider.";
+    host.after(h, d, p); } sync137(); }
+function sync137() { try { const qa = qAuto137(); document.querySelectorAll("[data-qa]").forEach(b => b.classList.toggle("sel", qa)); document.querySelectorAll("[data-q]").forEach(b => b.classList.toggle("sel", !qa && b.dataset.q === SV.set.quality));
+  document.querySelectorAll("[data-res]").forEach(b => b.classList.toggle("sel", b.dataset.res === (SV.set.res || "auto"))); document.querySelectorAll("[data-aim]").forEach(b => b.classList.toggle("sel", b.dataset.aim === (SV.set.aim || "oto"))); } catch (e) { } }
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-qa],[data-aim]"); if (a) { if (a.dataset.qa) { SV.set.qAuto = true; try { hint("Grafik: Otomatik (FPS'e göre)", 1.4); } catch (q) { } } if (a.dataset.aim) { SV.set.aim = a.dataset.aim; WX && (WX.pick = null); aimUI137(); } try { persist(true); } catch (q) { } setTimeout(sync137, 0); return; }
+  const q = e.target.closest && e.target.closest("[data-q],[data-res]"); if (q) { if (q.dataset.q) SV.set.qAuto = false; setTimeout(() => { try { persist(true); } catch (z) { } if (q.dataset.q && typeof PK131 !== "undefined") { PK131.lvl = qLvl137(); try { applyQ126(); } catch (z) { } } prFix137(); sync137(); }, 0); } }, true);
+setInterval(() => { try { setUI137(); const s = document.getElementById("settings"); if (s && (s.classList.contains("show") || getComputedStyle(s).display !== "none")) sync137(); } catch (e) { } }, 500);
+
+/* ---------------- 2) NİŞAN: OTO / SERBEST + hedefi sen seç ---------------- */
+function aimMode137() { return (SV.set && SV.set.aim) || "oto"; }
+function tObj137(k, o) { if (k === "p") { const x = o.x + (o.ox || 0), z = o.z + (o.oz || 0); return { k: "p", o, x, y: heightAt(x, z) + 1.15, z }; } return { k: "v", o, x: o.x, y: (o.y || heightAt(o.x, o.z)) + (VT[o.type] ? VT[o.type].h * 0.55 : 0.9), z: o.z }; }
+function tOk137(k, o, w, range) { if (k === "p") { if (!o || o.ko || (typeof canFight === "function" && !canFight(o)) || !fightTargets().includes(o)) return null; } else { if (!o || o === G.pv || o.wreck || o.hidden || !G.veh.includes(o) || (o.mesh && !o.mesh.visible)) return null; }
+  const T = tObj137(k, o), d = Math.hypot(T.x - w.x, T.z - w.z); if (d > range || d < 0.5) return null; if (!w99Los(w.x, w.z, T.x, T.z)) return null; T.d = d; return T; }
+function candList137(w, range) { const out = [], cp = camera.position, cd = new THREE.Vector3(); camera.getWorldDirection(cd);
+  const add = T => { if (!T) return; const vx = T.x - cp.x, vy = T.y - cp.y, vz = T.z - cp.z, L = Math.hypot(vx, vy, vz) || 1; T.cs = (vx * cd.x + vy * cd.y + vz * cd.z) / L; if (T.cs > 0.2) out.push(T); };
+  for (const p of fightTargets()) add(tOk137("p", p, w, range)); for (const v of G.veh) add(tOk137("v", v, w, range)); out.sort((a, b) => b.cs - a.cs); return out; }
+/* serbest: nişangahın gösterdiği doğrultu = kameranın baktığı yön, göğüs hizasından yatay ışın; ilk değen kişi / araç */
+function aimYaw137() { const d = new THREE.Vector3(); camera.getWorldDirection(d); return Math.atan2(d.z, d.x); }
+function aimRay137(w, range) { const a = aimYaw137(), fx = Math.cos(a), fz = Math.sin(a), oy = heightAt(w.x, w.z) + 1.3; let best = null, bt = 1e9;
+  const test = (T, rh, rv) => { if (!T) return; const cx = T.x - w.x, cz = T.z - w.z, t = cx * fx + cz * fz; if (t <= 0.3 || t >= bt) return; const lat = Math.abs(cx * fz - cz * fx); if (lat < rh && Math.abs(T.y - oy) < rv) { bt = t; best = T; } };
+  for (const p of fightTargets()) test(tOk137("p", p, w, range), 0.55, 1.2); for (const v of G.veh) { const T = tOk137("v", v, w, range); if (T) test(T, Math.max(v.l || 4, v.w || 2) * 0.42, 2.0); }
+  return best; }
+/* ekrandaki nişangah, merminin gideceği noktanın tam üstünde dursun (14 m ileride, göğüs hizası) */
+{ const v = new THREE.Vector3(); const loop = () => { try { const ch = typeof A4 !== "undefined" && A4.ch; if (ch && ch.classList.contains("on") && G.walker) { const w = G.walker, a = aimYaw137(); v.set(w.x + Math.cos(a) * 14, heightAt(w.x, w.z) + 1.3, w.z + Math.sin(a) * 14).project(camera);
+      if (v.z < 1) { const x = Math.round((v.x + 1) / 2 * innerWidth), y = Math.round((1 - v.y) / 2 * innerHeight); if (ch.__x !== x || ch.__y !== y) { ch.__x = x; ch.__y = y; ch.style.left = x + "px"; ch.style.top = y + "px"; } } } } catch (e) { } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+if (typeof w99Target === "function") { const _wt = w99Target; w99Target = function (w, range) { if (!w || w !== G.walker) return _wt.apply(this, arguments);
+    if (aimMode137() === "serbest") return aimRay137(w, range);
+    const P = WX.pick; if (P) { const T = tOk137(P.k, P.o, w, range); if (T) return T; WX.pick = null; } return _wt.apply(this, arguments); }; }
+function pickSet137(T, how) { if (!T) return; WX.pick = { k: T.k, o: T.o }; WX.cand = T; try { const n = T.k === "p" ? (T.o.cop133 || T.o.state === "cop" ? "Polis" : "Kişi") : (VT[T.o.type] ? VT[T.o.type].n || "Araç" : "Araç"); popText("🎯 HEDEF: " + n, "#ff7a1a", { size: 20, life: 0.9 }); } catch (e) { } }
+function cycle137() { const w = G.walker; if (!w) return; let D = null; try { D = W99[W99S().cur]; } catch (e) { } if (!D || D.melee) return; const L = candList137(w, D.thrown ? 26 : D.range); if (!L.length) { hint("Menzilde hedef yok", 1.0); return; }
+  const cur = WX.pick || (WX.cand ? { k: WX.cand.k, o: WX.cand.o } : null); let i = cur ? L.findIndex(T => T.o === cur.o) : -1; pickSet137(L[(i + 1) % L.length]); }
+/* ekrana kısa dokunuş: en yakın hedefi seç (OTO modunda) */
+{ let st = null; const onDown = e => { st = { x: e.clientX, y: e.clientY, t: performance.now() }; }, onUp = e => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y, dt = performance.now() - st.t; st = null; if (dt > 320 || Math.hypot(dx, dy) > 14) return;
+    try { if (aimMode137() !== "oto" || G.state !== "play" || !a4Armed()) return; const w = G.walker, D = W99[W99S().cur]; const L = candList137(w, D.thrown ? 26 : D.range); let best = null, bd = 80; const v = new THREE.Vector3();
+      for (const T of L) { v.set(T.x, T.y, T.z).project(camera); if (v.z > 1) continue; const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight, d = Math.hypot(sx - e.clientX, sy - e.clientY); if (d < bd) { bd = d; best = T; } } if (best) pickSet137(best); } catch (q) { } };
+  const iv = setInterval(() => { if (typeof renderer === "undefined" || !renderer || !renderer.domElement) return; clearInterval(iv); const c = renderer.domElement; c.addEventListener("pointerdown", onDown, { passive: true }); c.addEventListener("pointerup", onUp, { passive: true }); }, 400); }
+/* silah kutusunun altında: OTO/SERBEST ve HEDEF düğmeleri */
+function aimUI137() { let u = Q137.ui; if (!u) { const st = document.createElement("style"); st.textContent = `#aim137{position:fixed;z-index:31;display:none;gap:6px}#aim137.on{display:flex}#aim137 button{height:34px;border-radius:11px;border:2px solid rgba(255,140,60,.8);background:linear-gradient(#3a1a10,#1e0c08);color:#ffd8b0;font:900 12px "Trebuchet MS",system-ui;padding:0 10px;touch-action:manipulation;box-shadow:0 3px 10px rgba(0,0,0,.45)}#aim137 button.sv{border-color:rgba(120,200,255,.85);background:linear-gradient(#10243a,#08121e);color:#cfe8ff}`; document.head.appendChild(st);
+    u = document.createElement("div"); u.id = "aim137"; u.innerHTML = '<button data-a="m"></button><button data-a="c">⟳ HEDEF</button>'; document.body.appendChild(u); Q137.ui = u;
+    u.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); if (b.dataset.a === "m") { SV.set.aim = aimMode137() === "oto" ? "serbest" : "oto"; WX.pick = null; try { persist(true); } catch (q) { } hint(SV.set.aim === "oto" ? "🎯 Nişan: Otomatik yardım · ⟳ HEDEF ya da dokunarak seç" : "✋ Nişan: Serbest · mermi ekran ortasındaki nişangaha gider", 1.8); sync137(); } else cycle137(); aimUI137(); }); }
+  const m = u.querySelector('[data-a="m"]'), sv = aimMode137() === "serbest"; m.textContent = sv ? "✋ SERBEST" : "🎯 OTO"; m.classList.toggle("sv", sv); u.querySelector('[data-a="c"]').style.display = sv ? "none" : ""; return u; }
+setInterval(() => { try { const u = aimUI137(), b = document.getElementById("w99btn"); let on = false; if (b && G.state === "play" && typeof a4Armed === "function" && a4Armed()) { const r = b.getBoundingClientRect(); if (r.width > 0 && getComputedStyle(b).display !== "none") { on = true; u.style.top = Math.round(r.bottom + 6) + "px"; u.style.right = Math.round(innerWidth - r.right) + "px"; } } u.classList.toggle("on", on); if (!on && WX && WX.pick && !(typeof a4Armed === "function" && a4Armed())) WX.pick = null; } catch (e) { } }, 300);
+
+/* ---------------- 3a) polis kasketi her zaman görünsün ---------------- */
+if (typeof a4Look === "function") { const _al = a4Look; a4Look = function (role) { const L = _al.apply(this, arguments); try { L.hs64 = "kisa"; L.hs = "short"; L.cap64 = 0; L.capRev = false; if (role === "cop") { L.hatT = "kasket"; L.hatC = 0x141c33; L.hat = 0x141c33; } } catch (e) { } return L; }; }
+/* ---------------- 3b) poligon cam kapısı açık ---------------- */
+if (typeof updateBina === "function") { const _ub = updateBina; updateBina = function () { const r = _ub.apply(this, arguments); try { for (const B of BINS) if (B.st115 === "pol" && B.door && !(G.bTrans && G.bTrans.B === B)) { if (Math.abs(B.door.rotation.y + 1.3) > 0.001) B.door.rotation.y = -1.3; } } catch (e) { } return r; }; }
+/* ---------------- 3c) SİLAHÇI · AV & POLİGON yenileme ---------------- */
+function sil137(L) { if (!L || !L.g || L.g137 || typeof gun135 !== "function") return; L.g137 = 1; const g = L.g, W = L.W, D = L.D, Hh = 4.4, dw = 2.2;
+  for (const c of g.children.slice()) if (c.isGroup && c !== L.mk && c.name !== "sil137") g.remove(c); /* ilkel kutu silahlar */
+  const N = new THREE.Group(); N.name = "sil137"; g.add(N); const bins = new Map(), Bx = (m, w, h, d, x, y, z) => { const q = new THREE.BoxGeometry(w, h, d); q.translate(x, y, z); bin112(bins, m, q); };
+  const walnut = M115("p135wal", { color: 0x4a2c18, roughness: 0.5, emissive: 0x2a1408, emissiveIntensity: 0.25 }), led = new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false }), dark = M115("p135dark", { color: 0x22262c, roughness: 0.6, metalness: 0.3 }), felt = M115("p135felt", { color: 0x5a1a1e, roughness: 0.95 });
+  /* arka duvar: ışıklı ahşap pano + detaylı silahlar */ Bx(walnut, 8.8, 2.4, 0.06, 0, 2.3, D - 0.47); Bx(led, 8.8, 0.035, 0.07, 0, 3.52, D - 0.42); Bx(led, 8.8, 0.035, 0.07, 0, 1.08, D - 0.42);
+  const wall = (k, x, y, s) => gun135(bins, k, mtx135(x, y, D - 0.52, 0, -Math.PI / 2, 0, s)); /* sokağa (−z) bakan yan görünüş */
+  wall("rifle", -3.0, 3.05, 1.35); wall("av", -0.6, 3.05, 1.25); wall("rifle", 1.9, 3.05, 1.35); wall("shotgun", -3.0, 2.45, 1.15); wall("av", -0.6, 2.45, 1.25); wall("shotgun", 1.9, 2.45, 1.15); for (let i = 0; i < 6; i++) wall("pistol", -3.4 + i * 1.35, 1.65, 1.6);
+  /* tezgâh camının içinde (keçe üstünde) silahlar */ Bx(felt, 6.2, 0.02, 0.7, 0, 1.0, D - 2.2); const lay = (k, x, rot) => gun135(bins, k, mtx135(x, 1.015, D - 2.2, 0, Math.PI / 2 + (rot || 0), Math.PI / 2, 1.1));
+  lay("pistol", -2.6); lay("pistol", -1.9, 0.1); lay("rifle", -0.3, 0.03); lay("shotgun", 1.9, -0.03); gun135(bins, "grenade", mtx135(2.8, 1.04, D - 2.35, 0, 0, Math.PI / 2, 1.2)); gun135(bins, "ammo", mtx135(-2.9, 1.08, D - 2.05, 0, 0.3, 0, 1.2));
+  /* vitrin stantlarında silahlar (sokağa dönük) */ for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const cx = s * (dw / 2 + 0.9 + i * 1.7), k = ["rifle", "shotgun", "pistol", "av"][(s > 0 ? 2 : 0) + i]; gun135(bins, k, mtx135(cx, 1.25, 0.75, 0, -Math.PI / 2, 0.3 * s, k === "pistol" ? 2.2 : 1.05)); Bx(led, 0.72, 0.025, 0.52, cx, 0.91, 0.75); }
+  /* çelik yelek & kask mankeni */ vestMq135(bins, W / 2 - 1.2, D - 1.3, Math.PI - 0.4); vestMq135(bins, -(W / 2 - 1.2), D - 1.3, Math.PI + 0.4);
+  flush112(bins, N); N.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  try { const t = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.42), txt112("SİLAH · MERMİ · ÇELİK YELEK", 4.6, 0.42, "#1b2414", "#e0b040")); t.position.set(0, 3.9, D - 0.44); t.rotation.y = Math.PI; N.add(t); } catch (e) { }
+  /* üniformalı satıcı (tezgâhın arkasında, sokağa bakar) */ try { const s = npc115(N, "m", { shirt: 0x2a3520, jacket: null, sleeve: true, pants: 0x22252c, hatT: "kasket", hatC: 0x2a3520, hs64: "kisa", hs: "short", glasses: false }, 0.4, D - 1.35, Math.PI); if (s) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.26), M135("olive")); v.position.set(0, 1.27, 0); s.add(v); } } catch (e) { }
+  L.det137 = N; }
+setInterval(() => { try { if (typeof WX === "undefined" || !WX.shops) return; const cam = camera.position; for (const L of WX.shops) { if (!L || !L.g) continue; sil137(L); if (L.det137) { const near = !G.indoor && Math.abs(L.x - cam.x) < 40 && Math.abs(L.z - cam.z) < 40; if (L.det137.visible !== near) L.det137.visible = near; } } } catch (e) { if (!Q137.err++) console.warn("v137 silahçı", e); } }, 400);
 
 </script>
 <div id="fpsBox" style="position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 64px);z-index:60;font:700 13px/1.2 monospace;color:#7affc0;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:7px;pointer-events:none;display:none"></div>
