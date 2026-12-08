@@ -7095,7 +7095,7 @@ const GLB_RAW = {"car_police": "H4sIAAAAAAAC/817C3xT1f34aZM0aZv2JqFvCgl9o33c3Hvz
    Tek dosya: grafikler three.js ile kodla, sesler Web Audio ile üretilir.
    Birim: 1 = 1 metre. x doğu, z güney, y yukarı.
    ===================================================================== */
-const VER = "v.156";
+const VER = "v.157";
 const MW = 2000, MH = 1400;            // harita boyutu (metre)
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(170219);
@@ -29467,6 +29467,52 @@ function roomBuild156(B, i) { const W = 22, D = 15, H = 4.4, cx = -1680 + i * 62
 /* oda içi etkileşimde sektör adını göster (v.148 zaten act listesini kullanır) */
 { const _uf = updateFight; updateFight = function (dt) { const r = _uf.apply(this, arguments); try { if (!REG156.ok) assign156(); carryTick156(); } catch (e) { if (!REG156.err++) console.warn("v156", e); } return r; }; }
 setInterval(() => { try { if (!REG156.ok && typeof SH147 !== "undefined" && SH147.ready) assign156(); } catch (e) { if (!REG156.err++) console.warn("v156 kurulum", e); } }, 1500);
+
+</script>
+<script>
+/* =====================================================================
+   v.157 — KALAN EKSİKLERİN TAMAMLANMASI (Taksi + ETA ortak)
+   1) Kebap & Fırın: kaldırımı geniş olan TÜM dükkânların önünde şemsiyeli
+      kafe masaları + sandalyeler (marka renginde şemsiye).
+   2) Polis (araçtayken): kovalayan polis aracı sana 10 m kala fren yapıp
+      DURUR; 0,8 sn içinde kaçmazsan 2 memur iner → tam tutuklama sekansı.
+   3) Tutuklamada eller havada teslim pozu tam 2 saniye.
+   4) Sektör işlemleri artık gerçek:
+      • Sneaker World → gerçek ayakkabı menüsü (dene / satın al / giy).
+      • TeknoPort → gerçek GPS Pro (mini harita %45 daha geniş alan),
+        telefon teması, kulaklık, akıllı saat, powerbank menüsü.
+      • Neşeli Dünya → "Oyuncak Al": elinde peluş ayı (3 dk).
+   5) Binaların içindeki eski "İSTANBUL POLİGON & AV BAYİİ" mağazaları
+      kaldırıldı → silahçı yalnız iki büyük Silahçı & Poligon kompleksinde.
+   6) Boğaz Otomotiv (galeri), İstanbul Motor ve eski Sneaker World
+      cepheleri: koyu opak camlar → yarı saydam (0.35) gerçek cam, arkası
+      ışıklı mağaza içi; kapı camı şeffaf.
+   Telefon 60 FPS kuralları aynen korunur (yeni ışık/gölge yok).
+   ===================================================================== */
+const V157 = { err: 0, pol: false, fac: false, umb: new WeakSet() };
+/* 1) şemsiyeli kafe masaları (v.155 yalnız dar kaldırımda koyuyordu) */
+{ const _k = kitGeo147; kitGeo147 = function (B, L) { const parts = _k.apply(this, arguments); try { const DV = SF155.curDV || 1.0; if (B && (B.k === "kebap" || B.k === "firin") && DV >= 1.0 && parts && !V157.umb.has(parts)) { V157.umb.add(parts); const Lq = Math.max(6, Math.round(L)), hw = Lq / 2, bins = new Map(), wood = M115("wood", { color: 0x8a6440, roughness: 0.7 }), dark = M115("dark", { color: 0x22262c, roughness: 0.6, metalness: 0.3 }), umb = M115("umb155" + B.k, { color: new THREE.Color(B.col).getHex(), roughness: 0.7, side: THREE.DoubleSide }), umw = M115("umbW157", { color: 0xf4f0e6, roughness: 0.7, side: THREE.DoubleSide }), z = DV + 1.35;
+      for (let i = 0; i < Math.max(1, Math.floor((Lq - 4) / 4.2)); i++) { const x = -hw + 3.0 + i * 4.2; if (Math.abs(x) < 2.3 || x > hw - 1.5) continue; const C = (m, r1, r2, h, xx, y, zz, s) => bin112(bins, m, new THREE.CylinderGeometry(r1, r2, h, s || 10).translate(xx, y, zz)); C(wood, 0.48, 0.48, 0.05, x, 0.75, z, 14); C(dark, 0.05, 0.05, 0.75, x, 0.37, z, 6); C(dark, 0.22, 0.22, 0.03, x, 0.02, z, 10); C(dark, 0.025, 0.025, 2.35, x, 1.17, z, 6);
+        const cone = new THREE.ConeGeometry(1.3, 0.45, 8, 1, true); cone.translate(x, 2.38, z); bin112(bins, i % 2 ? umw : umb, cone); bin112(bins, umb, new THREE.CylinderGeometry(1.3, 1.3, 0.12, 8, 1, true).translate(x, 2.1, z));
+        for (const s of [-1, 1]) { bin112(bins, wood, new THREE.BoxGeometry(0.42, 0.05, 0.42).translate(x + s * 0.8, 0.46, z)); bin112(bins, wood, new THREE.BoxGeometry(0.42, 0.5, 0.05).translate(x + s * 0.8, 0.72, z + 0.2)); for (const q of [-0.17, 0.17]) for (const r of [-0.17, 0.17]) bin112(bins, dark, new THREE.BoxGeometry(0.03, 0.45, 0.03).translate(x + s * 0.8 + q, 0.23, z + r)); } }
+      for (const [m, list] of bins) parts.push([m, mergeGeos(list)]); } } catch (e) { if (!V157.err++) console.warn("v157 masa", e); } return parts; }; }
+/* 2) polis aracı 10 m'de durur, 0,8 sn sonra memurlar iner */
+{ const _cu = chaserUpdate; chaserUpdate = function (v, dt) { try { const pv = G.pv; if (pv && v.police && v.chase && G.wanted > 0 && G.state === "play" && !G.bust && !(typeof B152 !== "undefined" && B152.on) && !(typeof A142 !== "undefined" && A142.on) && !v.toma) { const d = Math.hypot(v.x - pv.x, v.z - pv.z), ps = Math.hypot(pv.vx || 0, pv.vz || 0); if (d < 12.5 && ps < 3) { v.b157 = (v.b157 || 0) + dt; const k = Math.exp(-6 * dt); v.vx *= k; v.vz *= k; v.av = 0; v.spd = 0; v.brakeOn = true; v.siren = true; try { moveVehicle(v, dt); } catch (e) { } if (!v.s157) { v.s157 = 1; try { sfxHorn && sfxHorn(0.3, v); } catch (e) { } } if (v.b157 > 0.8) { v.b157 = 0; busted(); } return; } v.b157 = 0; v.s157 = 0; } } catch (e) { if (!V157.err++) console.warn("v157 polis", e); } return _cu.apply(this, arguments); }; }
+/* 3) eller havada tam 2 sn */
+{ const _at = arrestTick142; arrestTick142 = function (dt) { try { if (A142.on && !A142.go && A142.t >= 2.0 && A142.t < 2.5) A142.t = 2.5; } catch (e) { } return _at.apply(this, arguments); }; }
+/* 4) gerçek sektör işlemleri */
+function teddy157() { const C = REG156.carry; if (C && C.m && C.m.parent) C.m.parent.remove(C.m); const g = new THREE.Group(), fur = new THREE.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.95 }), dk = new THREE.MeshStandardMaterial({ color: 0x1a1008, roughness: 0.6 }); const S = (r, x, y, z, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), m || fur); s.position.set(x, y, z); g.add(s); }; S(0.13, 0, 0.1, 0); S(0.1, 0, 0.3, 0); S(0.04, -0.07, 0.38, 0); S(0.04, 0.07, 0.38, 0); S(0.045, 0, 0.29, 0.085, new THREE.MeshStandardMaterial({ color: 0xd8b48a, roughness: 0.9 })); S(0.015, -0.035, 0.33, 0.09, dk); S(0.015, 0.035, 0.33, 0.09, dk); S(0.05, -0.12, 0.15, 0.03); S(0.05, 0.12, 0.15, 0.03); S(0.055, -0.07, 0.0, 0.04); S(0.055, 0.07, 0.0, 0.04); g.position.y = -0.1; REG156.carry = { m: g, until: G.t + 180, kind: "ayi" }; }
+function stOpenSafe157(kind, tab) { try { const w = G.walker; stOpen115(kind, tab, null, {}); } catch (e) { if (!V157.err++) console.warn("v157 menü", e); hint("Menü açılamadı", 1.4); } }
+{ const _rb = roomBuild156; roomBuild156 = function (B, i) { const R = _rb.apply(this, arguments); try { if (B.k === "sneaker") { R.act[0].txt = "Ayakkabı Seç · Dene & Satın Al"; R.act[0].fn = () => stOpenSafe157("moda", "ayak"); }
+      if (B.k === "tekno") { R.act[0].txt = "Telefon & GPS Yükselt (GPS Pro · Tema · Aksesuar)"; R.act[0].fn = () => stOpenSafe157("tek", "gps"); }
+      if (B.k === "oyuncak") { const a = R.act.find(q => /Oyuncak Al/.test(q.txt)); if (a) a.fn = () => { if (!money156(25)) return; teddy157(); popText("🧸 PELUŞ AYI ELİNDE", "#ff7ab0", { sub: "3 dakika seninle", life: 2 }); }; } } catch (e) { if (!V157.err++) console.warn("v157 oda", e); } return R; }; }
+/* 5) eski bina içi poligon mağazaları kaldır */
+function pol157() { if (typeof ST115 === "undefined" || !ST115.list.length) return; V157.pol = true; const title = ST_DEF115.pol && ST_DEF115.pol.title; for (const Sx of ST115.list) { if (Sx.k !== "pol" || Sx.dead157) continue; Sx.dead157 = 1; if (Sx.g) Sx.g.visible = false; const Bn = Sx.B; if (Bn) { Bn.dead145 = 1; if (Bn.door) Bn.door.visible = false; Bn.fx = Bn.fz = 1e7; Bn.mx = Bn.mz = 1e7; } }
+  for (let i = ICON115.length - 1; i >= 0; i--) if (ICON115[i].name === title) ICON115.splice(i, 1); try { if (typeof PK93 !== "undefined" && PK93.poi) for (let i = PK93.poi.length - 1; i >= 0; i--) if (PK93.poi[i].name === title) PK93.poi.splice(i, 1); if (typeof M124 !== "undefined") { M124.dirty = true; } } catch (e) { } }
+/* 6) galeri / moto / eski sneaker cepheleri: gerçek cam + ışıklı iç */
+function fac157() { if (typeof ST115 === "undefined" || !ST115.list.length) return; V157.fac = true; const gl = new THREE.MeshStandardMaterial({ color: 0xb8dcec, transparent: true, opacity: 0.35, roughness: 0.04, metalness: 0.3, depthWrite: false }), dg = new THREE.MeshStandardMaterial({ color: 0xb8dcec, transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.3, depthWrite: false }), lit = new THREE.MeshStandardMaterial({ color: 0xfff4dc, emissive: 0xffe8c0, emissiveIntensity: 0.55, roughness: 0.8 });
+  for (const Sx of ST115.list) { if (!["oto", "moto", "sneak"].includes(Sx.k) || !Sx.sh || Sx.f157) continue; Sx.f157 = 1; Sx.sh.traverse(o => { if (!o.isMesh || !o.material) return; const n = o.material.name || "", m = o.material; if (m === M115("v125gl", { color: 0x1a2a36, roughness: 0.05, metalness: 0.7 })) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y; o.material = gl; o.renderOrder = 3; if (w > 0.3 && h > 0.3) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit); p.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, bb.min.z - 0.012); p.userData.keep93 = 1; o.parent.add(p); } } else if (m === M115("dglass", { color: 0x1a2a36, roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.7 })) { o.material = dg; o.renderOrder = 3; } }); } }
+{ const _uf = updateFight; updateFight = function (dt) { const r = _uf.apply(this, arguments); try { V157.t = (V157.t || 0) - (dt || 0.016); if (V157.t <= 0) { V157.t = 1; pol157(); fac157(); } if (V157.pol) for (const Sx of ST115.list) if (Sx.dead157 && Sx.g && Sx.g.visible) Sx.g.visible = false; } catch (e) { if (!V157.err++) console.warn("v157", e); } return r; }; }
 
 </script>
 <div id="fpsBox" style="position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 64px);z-index:60;font:700 13px/1.2 monospace;color:#7affc0;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:7px;pointer-events:none;display:none"></div>
