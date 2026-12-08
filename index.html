@@ -7095,7 +7095,7 @@ const GLB_RAW = {"car_police": "H4sIAAAAAAAC/817C3xT1f34aZM0aZv2JqFvCgl9o33c3Hvz
    Tek dosya: grafikler three.js ile kodla, sesler Web Audio ile üretilir.
    Birim: 1 = 1 metre. x doğu, z güney, y yukarı.
    ===================================================================== */
-const VER = "v.150";
+const VER = "v.151";
 const MW = 2000, MH = 1400;            // harita boyutu (metre)
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(170219);
@@ -28960,6 +28960,42 @@ function wrapRender150() { if (typeof renderer === "undefined" || !renderer || !
 /* kokpitte göz: tam şoför koltuğu, sol ön; büyük araçta yüksek kabin */
 { const _uc = updateCamera; updateCamera = function (dt) { const r = _uc.apply(this, arguments); try { if (active150()) { const v = G.pv, t = VT[v.type] || {}, L = t.l || v.l || 4.5, W = t.w || v.w || 1.8, ci = cabinOf(v), big = L > 6.5; let ex, ey, ez; if (ci && ci.eye) { ex = ci.eye[0]; ey = ci.eye[1]; ez = ci.eye[2]; } else { ex = L / 2 - (big ? 1.3 : 2.0); ey = big ? 2.25 : 1.2; ez = -W * 0.22; } if (big) { ex = Math.max(ex, L / 2 - 1.45); ey = Math.max(ey, 2.1); }
       const ca = Math.cos(v.a), sa = Math.sin(v.a), y0 = v.y + ey + (v.pitch || 0) * ex; camera.position.set(v.x + (v.ox || 0) + ca * ex - sa * ez, y0, v.z + (v.oz || 0) + sa * ex + ca * ez); camera.lookAt(camera.position.x + ca * 20, y0 - 0.9 + (v.pitch || 0) * 20, camera.position.z + sa * 20); camera.updateMatrixWorld(); } tick150(dt || 0.016); } catch (e) { if (!CK150.err++) console.warn("v150 kamera", e); } return r; }; }
+
+</script>
+<script>
+/* =====================================================================
+   v.151 — KOKPİT DÜZELTMELERİ (Taksi + ETA ortak)
+   1) Polis kokpiti: siren açıkken (oyuncunun siren düğmesi / kovalamaca)
+      ön cam üstünde ve torpido üstünde kırmızı-mavi çakar yansıması
+      belirgin şekilde yanıp söner. Siren kapalıyken görünmez.
+   2) Hız ve devir kadranları %22 daha büyük ve arkadan aydınlatmalı:
+      açık renkli kadran yüzü, mavi ışık halkası, kalın beyaz rakamlar,
+      parlak turuncu ibreler → gündüz de gece de rahat okunur.
+   3) Otobüs, metrobüs, kamyon, tır: direksiyon küçültüldü ve daha dik
+      duruyor, kollar kısaldı → ekranı kaplamıyor, yol net görünür.
+   Telefon 60 FPS kuralları aynen korunur (ek ışık/gölge yok; kokpit
+   yalnız araçta + Kokpit kamerasında çizilir).
+   ===================================================================== */
+const CK151 = { done: false, err: 0, fx: null };
+function dial151(kind) { const T = ctex150(256, 256), x = T.x, R = 124; const g = x.createRadialGradient(128, 118, 8, 128, 128, R); g.addColorStop(0, "#3c4a5c"); g.addColorStop(0.75, "#1e2733"); g.addColorStop(1, "#121821"); x.fillStyle = g; x.beginPath(); x.arc(128, 128, R, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "#5ac8ff"; x.lineWidth = 4; x.shadowColor = "#5ac8ff"; x.shadowBlur = 10; x.beginPath(); x.arc(128, 128, R - 6, 0, Math.PI * 2); x.stroke(); x.shadowBlur = 0; x.strokeStyle = "#e8eef6"; x.lineWidth = 4; x.beginPath(); x.arc(128, 128, R - 1, 0, Math.PI * 2); x.stroke();
+  const max = kind === "rpm" ? 8 : kind === "spdB" ? 140 : 240, step = kind === "rpm" ? 1 : (kind === "spdB" ? 20 : 40), minor = kind === "rpm" ? 0.5 : 10; x.textAlign = "center"; x.textBaseline = "middle";
+  for (let v = 0; v <= max + 1e-6; v += minor) { const f = v / max, a = (135 + 270 * f) * Math.PI / 180, big = Math.abs(v / step - Math.round(v / step)) < 1e-6, r0 = big ? R - 30 : R - 20; x.strokeStyle = kind === "rpm" && v >= 6.5 ? "#ff4a3a" : "#ffffff"; x.lineWidth = big ? 6 : 3; x.beginPath(); x.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); x.lineTo(128 + Math.cos(a) * (R - 10), 128 + Math.sin(a) * (R - 10)); x.stroke();
+    if (big) { x.fillStyle = kind === "rpm" && v >= 7 ? "#ff6a5a" : "#ffffff"; x.font = "900 " + (kind === "rpm" ? 30 : 26) + "px system-ui,sans-serif"; x.fillText(String(v), 128 + Math.cos(a) * (R - 52), 128 + Math.sin(a) * (R - 52)); } }
+  if (kind === "rpm") { x.strokeStyle = "rgba(255,50,40,.9)"; x.lineWidth = 10; x.beginPath(); x.arc(128, 128, R - 15, (135 + 270 * 6.5 / 8) * Math.PI / 180, (135 + 270) * Math.PI / 180); x.stroke(); }
+  x.fillStyle = "#9fdcff"; x.font = "800 22px system-ui,sans-serif"; x.fillText(kind === "rpm" ? "x1000 rpm" : "km/s", 128, 192); T.t.needsUpdate = true; return T.t; }
+function upgrade151() { if (CK151.done || !CK150.ok) return; CK151.done = true;
+  /* 2) kadranlar: parlak yüz + büyüt */ const tS = dial151("spd"), tB = dial151("spdB"), tR = dial151("rpm"); CK150.dSA.map = tS; CK150.dSA.needsUpdate = true; CK150.dSB.map = tB; CK150.dSB.needsUpdate = true; const dR = CK150.nR && CK150.mid.children.find(o => o.isMesh && o.geometry && o.geometry.type === "CircleGeometry" && o !== CK150.dS && Math.abs(o.position.x - 0.098) < 1e-3); if (dR) { dR.material.map = tR; dR.material.needsUpdate = true; }
+  const K = 1.22, Y = 0.008; for (const o of CK150.mid.children) { const isDial = o.isMesh && o.geometry && (o.geometry.type === "CircleGeometry" || o.geometry.type === "RingGeometry") && Math.abs(Math.abs(o.position.x) - 0.098) < 1e-3; if (isDial || o === CK150.nS || o === CK150.nR) { o.scale.set(K, K, 1); o.position.y += Y; } }
+  for (const n of [CK150.nS, CK150.nR]) { const m = n.children[0]; if (m && m.material) { m.material.color.setHex(0xff7a1a); } }
+  const glow = cb150("glow151", { color: 0x5ac8ff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }); for (const s of [-1, 1]) { const gm = new THREE.Mesh(new THREE.CircleGeometry(0.105, 32), glow); gm.position.set(s * 0.098, -0.31 + Y, -0.8345); CK150.mid.add(gm); }
+  /* 1) polis: torpido üstü yansıma şeridi */ const dR2 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35).rotateX(-Math.PI / 2), cb150("dfR151", { color: 0xff1a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })), dB2 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35).rotateX(-Math.PI / 2), cb150("dfB151", { color: 0x2a5aff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); dR2.position.set(-0.75, -0.188, -1.05); dB2.position.set(0.75, -0.188, -1.05); CK150.polG.add(dR2, dB2); CK151.fx = [dR2, dB2];
+  for (const o of [CK150.flR, CK150.flB]) { o.scale.set(1, 2.6, 1); o.position.y = 0.47; }
+  CK150.root.traverse(o => { o.frustumCulled = false; o.castShadow = false; }); }
+/* 3) büyük araç: küçük + dik direksiyon, kısa kollar */
+{ const _st = style150; style150 = function (v) { const r = _st.apply(this, arguments); try { upgrade151(); const big = !!CK150.big; if (big) { CK150.wp.position.set(0, -0.44, -0.68); CK150.wp.rotation.set(-0.62, 0, 0); CK150.wp.scale.setScalar(0.92); } for (const a of CK150.arms || []) a.scale.set(big ? 0.85 : 1, big ? 0.62 : 1, big ? 0.85 : 1); } catch (e) { if (!CK151.err++) console.warn("v151 stil", e); } return r; }; }
+/* 1) çakar yansıması: oyuncunun sireni (isSirenOn) veya kovalamaca */
+{ const _t = tick150; tick150 = function (dt) { const r = _t.apply(this, arguments); try { if (CK150.on && CK150.polG && CK150.polG.visible) { upgrade151(); const v = G.pv, s = !!((typeof isSirenOn !== "undefined" && isSirenOn) || v.siren || v.chase), ph = Math.floor(G.t * 6) % 2, a = s ? (ph ? 0.6 : 0.08) : 0, b = s ? (ph ? 0.08 : 0.6) : 0; CK150.flR.material.opacity = a; CK150.flB.material.opacity = b; if (CK151.fx) { CK151.fx[0].material.opacity = a * 0.7; CK151.fx[1].material.opacity = b * 0.7; } CK151.sir = s; } } catch (e) { if (!CK151.err++) console.warn("v151", e); } return r; }; }
 
 </script>
 <div id="fpsBox" style="position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 64px);z-index:60;font:700 13px/1.2 monospace;color:#7affc0;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:7px;pointer-events:none;display:none"></div>
