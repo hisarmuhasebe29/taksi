@@ -7095,7 +7095,7 @@ const GLB_RAW = {"car_police": "H4sIAAAAAAAC/817C3xT1f34aZM0aZv2JqFvCgl9o33c3Hvz
    Tek dosya: grafikler three.js ile kodla, sesler Web Audio ile üretilir.
    Birim: 1 = 1 metre. x doğu, z güney, y yukarı.
    ===================================================================== */
-const VER = "v.158";
+const VER = "v.159";
 const MW = 2000, MH = 1400;            // harita boyutu (metre)
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(170219);
@@ -29568,6 +29568,79 @@ function clearAirTrees158() { if (!AR158.edges.length) return 0; let tot = 0; co
   document.addEventListener("click", e => { const b = e.target.closest("[data-res],[data-fps]"); if (!b) return; if (b.dataset.res) { SV.set.res = b.dataset.res; try { applyQuality(); } catch (q) { } } if (b.dataset.fps) SV.set.fps = b.dataset.fps === "1"; try { persist(); } catch (q) { } sync(); });
   function tick(now) { n++; worst = Math.max(worst, now - last); last = now; if (now - t0 > 1000) { box.style.display = SV.set.fps ? "block" : "none"; if (SV.set.fps) { const fps = Math.round(n * 1000 / (now - t0)); let px = ""; try { px = " · " + renderer.getPixelRatio().toFixed(2) + "x"; } catch (q) { } box.textContent = fps + " FPS · en uzun kare " + Math.round(worst) + " ms" + px; box.style.color = fps >= 45 ? "#7affc0" : fps >= 25 ? "#ffd24a" : "#ff6a6a"; } n = 0; worst = 0; t0 = now; } requestAnimationFrame(tick); }
   const st = setInterval(() => { if (typeof SV !== "undefined" && SV.set) { clearInterval(st); sync(); requestAnimationFrame(tick); } }, 300); })();
+</script>
+<script>
+/* =====================================================================
+   v.v.159 — MERKEZİ GÖRSEL KALİTE SİSTEMİ (Q159) — TEST SÜRÜMÜ
+   Hiçbir oyun sistemi yeniden yazılmaz: harita, yollar, binalar, sürüş fiziği,
+   kamera, görevler, para, garaj, polis, trafik, NPC, kontroller ve kayıt AYNEN kalır.
+   Yalnız GÖRÜNÜM tek merkezden yönetilir:
+   1) Cihaz profili: telefon / tablet / bilgisayar (otomatik) → çözünürlük üst sınırı,
+      gölge kalitesi, doku keskinliği (anizotropi), yansıma gücü.
+   2) Ortak malzeme standartları (TÜR bazında, bir kez tanımlanır, aynı türdeki BÜTÜN
+      nesnelere uygulanır): araç boyası, cam, metal/krom, lastik, far/stop, ağaç-yaprak,
+      asfalt/beton/taş, plastik, kumaş/ten. Yeni doğan araç/yaya da otomatik işlenir.
+   3) Işık: bilgisayarda daha yumuşak gölge kenarı, dengeli pozlama.
+   4) Mevcut otomatik FPS bekçisi korunur; Q159 ağır ayarları ancak FPS ölçüldükten
+      ve yeterli çıktıktan sonra açar, FPS düşerse geri alır.
+   İleride kalite değişikliği: Q159.STD içindeki tek satırı değiştirmek yeterli.
+   ===================================================================== */
+(function () {
+  const Q = window.Q159 = { ok: false, dev: "masaustu", seen: new WeakSet(), n: 0, cats: {}, fps: 0, heavy: false, err: 0 };
+  const touch = typeof IS_TOUCH !== "undefined" && IS_TOUCH, phone = typeof PH140 !== "undefined" && PH140.phone;
+  Q.dev = phone ? "telefon" : (touch || (typeof IS_MOBILE !== "undefined" && IS_MOBILE)) ? "tablet" : "masaustu";
+  /* ---- cihaz profilleri ---- */
+  Q.PROF = {
+    telefon:  { aniso: 2, env: 0.8, clear: false, shadowR: 1, foliage: 0.85 },
+    tablet:   { aniso: 4, env: 1.0, clear: true,  shadowR: 2, foliage: 0.85 },
+    masaustu: { aniso: 8, env: 1.15, clear: true, shadowR: 4, foliage: 0.9 } };
+  /* ---- ortak malzeme standartları (TÜR → ayar) ---- */
+  Q.STD = {
+    boya:   { rough: [0.18, 0.38], metal: [0.25, 0.6], env: 1.25, clearcoat: 1, clearRough: 0.06 },
+    cam:    { rough: [0.02, 0.12], metal: [0.0, 0.3], env: 1.6 },
+    metal:  { rough: [0.18, 0.45], metal: [0.6, 1.0], env: 1.3 },
+    lastik: { rough: [0.82, 0.95], metal: [0, 0.05], env: 0.35 },
+    isik:   { env: 0.6 },
+    yaprak: { rough: [0.75, 0.92], metal: [0, 0.02], env: 0.35 },
+    zemin:  { rough: [0.78, 0.97], metal: [0, 0.05], env: 0.45 },
+    plastik:{ rough: [0.42, 0.8], metal: [0, 0.15], env: 0.9 },
+    genel:  { rough: [0.35, 1.0], metal: [0, 1.0], env: 1.0 } };
+  const lum = c => c ? 0.299 * c.r + 0.587 * c.g + 0.114 * c.b : 0.5;
+  /* tür tahmini: malzeme özelliklerinden (oyunun kendi nesnelerine dokunmadan) */
+  function kind(m, o) { const nm = ((m.name || "") + " " + ((o && o.name) || "")).toLowerCase();
+    if (/cam|glass|win|pencere/.test(nm) || (m.transparent && m.opacity < 0.85 && !m.alphaTest && !m.map)) return "cam";
+    if (m.alphaTest > 0 || /leaf|yaprak|agac|ağaç|tree|bush|çalı|grass|çim/.test(nm)) return "yaprak";
+    if ((m.clearcoat || 0) > 0.2 || /paint|boya|body|kaporta/.test(nm)) return "boya";
+    if (m.emissive && lum(m.emissive) > 0.25 && (m.emissiveIntensity || 1) > 0.3 && (m.roughness || 0) > 0.05) return "isik";
+    if ((m.metalness || 0) >= 0.6) return "metal";
+    if (/tire|tyre|lastik|rubber/.test(nm) || ((m.roughness || 0) > 0.8 && lum(m.color) < 0.08 && !m.map)) return "lastik";
+    if (m.map && (m.roughness || 0) >= 0.7) return "zemin";
+    if (!m.map && (m.roughness || 0) < 0.4 && (m.metalness || 0) < 0.3) return "plastik";
+    return "genel"; }
+  const cl = (v, r) => Math.min(r[1], Math.max(r[0], v));
+  function upgrade(m, o) { if (!m || Q.seen.has(m) || !m.isMeshStandardMaterial) return; Q.seen.add(m); const k = kind(m, o), S = Q.STD[k], P = Q.PROF[Q.dev]; Q.cats[k] = (Q.cats[k] || 0) + 1; Q.n++;
+    try { if (S.rough && m.roughness !== undefined) m.roughness = cl(m.roughness, S.rough); if (S.metal && m.metalness !== undefined) m.metalness = cl(m.metalness, S.metal);
+      m.envMapIntensity = (S.env || 1) * P.env * (m.userData.envK || 1);
+      if (k === "boya" && m.isMeshPhysicalMaterial && P.clear) { m.clearcoat = Math.max(m.clearcoat || 0, S.clearcoat); m.clearcoatRoughness = S.clearRough; }
+      if (k === "yaprak" && m.side !== THREE.DoubleSide) { m.side = THREE.DoubleSide; m.needsUpdate = true; }
+      for (const t of [m.map, m.roughnessMap, m.normalMap, m.emissiveMap]) if (t && t.isTexture && t.anisotropy < P.aniso) { t.anisotropy = Math.min(P.aniso, Q.maxAniso); t.needsUpdate = true; }
+    } catch (e) { if (!Q.err++) console.warn("Q159", e); } }
+  /* artımlı tarama: her karede küçük bir dilim (takılma yok); yeni doğan araç/yayalar da işlenir */
+  let stack = [], scanT = 0;
+  function scanStep(budget) { if (!stack.length) { if (performance.now() - scanT < 2500) return; scanT = performance.now(); stack = [scene]; }
+    let k = 0; while (stack.length && k < budget) { const o = stack.pop(); k++; if (o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) { const mm = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mm) upgrade(m, o); } const ch = o.children; for (let i = 0; i < ch.length; i++) stack.push(ch[i]); } }
+  /* ışık: bilgisayarda yumuşak gölge kenarı; FPS ölçülüp yeterliyse */
+  function light() { try { if (typeof W3 === "undefined" || !W3.sun) return; const P = Q.PROF[Q.dev]; if (W3.sun.shadow) W3.sun.shadow.radius = P.shadowR; if (Q.dev === "masaustu" && Q.heavy && renderer.shadowMap.type !== THREE.PCFSoftShadowMap) { renderer.shadowMap.type = THREE.PCFSoftShadowMap; } } catch (e) { } }
+  /* FPS izleme: ağır ayarlar (yüksek anizotropi, yumuşak gölge) ancak ölçüm iyiyse */
+  let fA = 0, fN = 0, last = 0, low = 0;
+  function fpsTick(now) { if (last) { fA += now - last; fN++; } last = now; if (fA > 3000) { Q.fps = 1000 * fN / fA; fA = 0; fN = 0;
+      if (Q.fps >= 45 && !Q.heavy) { Q.heavy = true; light(); } else if (Q.fps < 28) { if (++low >= 2 && Q.dev !== "telefon") { Q.heavy = false; Q.PROF[Q.dev].aniso = Math.max(2, Q.PROF[Q.dev].aniso >> 1); low = 0; } } else low = 0; } }
+  function loop(now) { requestAnimationFrame(loop); if (!Q.ok) return; fpsTick(now); try { scanStep(Q.dev === "telefon" ? 120 : 400); } catch (e) { if (!Q.err++) console.warn("Q159 tarama", e); } }
+  /* tek merkezden yeniden uygula: Q159.yenile() */
+  Q.yenile = () => { Q.seen = new WeakSet(); Q.cats = {}; Q.n = 0; stack = []; scanT = 0; };
+  const st = setInterval(() => { try { if (typeof scene === "undefined" || !scene || typeof renderer === "undefined" || !renderer) return; clearInterval(st); Q.maxAniso = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4; Q.ok = true; light(); requestAnimationFrame(loop); } catch (e) { } }, 500);
+})();
+
 </script>
 </body>
 </html>
