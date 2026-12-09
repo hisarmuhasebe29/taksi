@@ -7095,7 +7095,7 @@ const GLB_RAW = {"car_police": "H4sIAAAAAAAC/817C3xT1f34aZM0aZv2JqFvCgl9o33c3Hvz
    Tek dosya: grafikler three.js ile kodla, sesler Web Audio ile üretilir.
    Birim: 1 = 1 metre. x doğu, z güney, y yukarı.
    ===================================================================== */
-const VER = "v.157";
+const VER = "v.158";
 const MW = 2000, MH = 1400;            // harita boyutu (metre)
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let rnd = mulberry32(170219);
@@ -29513,6 +29513,51 @@ function pol157() { if (typeof ST115 === "undefined" || !ST115.list.length) retu
 function fac157() { if (typeof ST115 === "undefined" || !ST115.list.length) return; V157.fac = true; const gl = new THREE.MeshStandardMaterial({ color: 0xb8dcec, transparent: true, opacity: 0.35, roughness: 0.04, metalness: 0.3, depthWrite: false }), dg = new THREE.MeshStandardMaterial({ color: 0xb8dcec, transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.3, depthWrite: false }), lit = new THREE.MeshStandardMaterial({ color: 0xfff4dc, emissive: 0xffe8c0, emissiveIntensity: 0.55, roughness: 0.8 });
   for (const Sx of ST115.list) { if (!["oto", "moto", "sneak"].includes(Sx.k) || !Sx.sh || Sx.f157) continue; Sx.f157 = 1; Sx.sh.traverse(o => { if (!o.isMesh || !o.material) return; const n = o.material.name || "", m = o.material; if (m === M115("v125gl", { color: 0x1a2a36, roughness: 0.05, metalness: 0.7 })) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y; o.material = gl; o.renderOrder = 3; if (w > 0.3 && h > 0.3) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit); p.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, bb.min.z - 0.012); p.userData.keep93 = 1; o.parent.add(p); } } else if (m === M115("dglass", { color: 0x1a2a36, roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.7 })) { o.material = dg; o.renderOrder = 3; } }); } }
 { const _uf = updateFight; updateFight = function (dt) { const r = _uf.apply(this, arguments); try { V157.t = (V157.t || 0) - (dt || 0.016); if (V157.t <= 0) { V157.t = 1; pol157(); fac157(); } if (V157.pol) for (const Sx of ST115.list) if (Sx.dead157 && Sx.g && Sx.g.visible) Sx.g.visible = false; } catch (e) { if (!V157.err++) console.warn("v157", e); } return r; }; }
+
+</script>
+<script>
+/* =====================================================================
+   v.158 — HAVALİMANI YOLU TRAFİĞE & GPS'E BAĞLANDI · USTA KEMAL RAMPASI
+   (proje-2 Taksi + proje-5 ETA ortak)
+   1) Havalimanı Otoyolu artık şehrin yol ağının parçası:
+      şehir kavşağı (56,166) → Havalimanı Otoyolu → bağlantı yolu →
+      Terminal geliş yolu (landside). AI trafik (taksi, dolmuş, otobüs,
+      sivil) bu yollara girip havalimanına gidip gelir; GPS / navigasyon
+      havalimanına ve terminal önüne gerçek rota çizer; yolcu / görev
+      hedefleri havalimanına düşebilir. Yol çizgileri ve asfalt zaten
+      vardı (v.146); yalnız ağ bağlantısı eklendi.
+   2) Usta Kemal giriş rampası fiziksel: araç ve yaya rampaya çıkınca
+      yükselir, eğimi hisseder; atölye zemini rampayla aynı kotta.
+   Telefon 60 FPS kuralları aynen korunur (yeni obje/ışık yok).
+   ===================================================================== */
+const AR158 = { ok: false, err: 0, nodes: [], edges: [] };
+function eg158(e) { const pad = e.hw + 6, x0 = Math.min(e.a.x, e.b.x) - pad, x1 = Math.max(e.a.x, e.b.x) + pad, z0 = Math.min(e.a.z, e.b.z) - pad, z1 = Math.max(e.a.z, e.b.z) + pad; for (let j = clamp(Math.floor(z0 / EG), 0, EGH - 1); j <= clamp(Math.floor(z1 / EG), 0, EGH - 1); j++) for (let i = clamp(Math.floor(x0 / EG), 0, EGW - 1); i <= clamp(Math.floor(x1 / EG), 0, EGW - 1); i++) { const c = EGRID[j * EGW + i]; if (!c.includes(e)) c.push(e); } }
+function airRoads158() { if (AR158.ok) return; AR158.ok = true; try { let N0 = null, bd = 6; for (const n of LIVE_NODES) { const d = Math.hypot(n.x - 56, n.z - 166); if (d < bd) { bd = d; N0 = n; } } if (!N0) { console.warn("v158: şehir kavşağı yok"); return; }
+    const A = addNode(-96, 166, "air"), Bn = addNode(-96, 446, "air"), C = addNode(-420, 446, "air"), Dn = addNode(-646, 446, "air"); for (const n of [A, Bn, C, Dn]) { n.r = 9.5; LIVE_NODES.push(n); AR158.nodes.push(n); }
+    const mk = (a, b, nm) => { const e = addEdge(a, b, "ana", true); if (!e) return null; e.name = nm; e.air158 = 1; e.noPed = 1; e.noPark = 1; LIVE_EDGES.push(e); eg158(e); AR158.edges.push(e); return e; };
+    mk(N0, A, "Havalimanı Otoyolu"); mk(A, Bn, "Havalimanı Bağlantı Yolu"); mk(Bn, C, "Terminal Geliş Yolu"); mk(C, Dn, "Terminal Geliş Yolu"); for (const e of AR158.edges) N0.r = Math.max(N0.r, e.hw + 1.5);
+    try { if (typeof NAV !== "undefined") NAV.tgtKey = ""; } catch (e) { } } catch (e) { if (!AR158.err++) console.warn("v158 yol", e); } }
+/* yol ağı, şehir (binalar, üst geçitler, tüneller, ağaçlar, lambalar) TAMAMEN kurulduktan SONRA eklenir:
+   böylece eski sürümlerin üst geçit / tünel / durak yerleri hiç değişmez; görünür yol v.146'nın havalimanı asfaltıdır */
+{ const t0 = Date.now(), iv = setInterval(() => { try { const built = typeof V118 !== "undefined" && V118.ok && typeof OVERPASSES !== "undefined" && TREES.length > 0; const tunOk = typeof V138 === "undefined" ? Date.now() - t0 > 8000 : !!V138.tun; if (!built || !tunOk) return; clearInterval(iv); airRoads158(); } catch (e) { if (!AR158.err++) console.warn("v158 bekleme", e); } }, 700); }
+/* havalimanı yollarında yaya / park aracı doğmasın */
+if (typeof spawnPed === "function") { const _sp = spawnPed; spawnPed = function (x, z) { if (typeof x === "number" && x < -60 && z > 140 && z < 470) return null; return _sp.apply(this, arguments); }; }
+/* GPS rozeti artık gerçek rotayı kullanır */
+setInterval(() => { try { if (!AP146.badge || AP146.badge.r158) return; AP146.badge.r158 = 1; AP146.badge.addEventListener("pointerdown", e => { setTimeout(() => { try { const me = G.pv || G.walker; if (!me) return; const P = navRoute(me.x, me.z, -646, 446); if (P && P.length > 1) { P.push([AP146.termX, AP146.termZ + 40]); NAV.path = P; navBuildMesh(NAV.path); } } catch (er) { } }, 30); }, true); } catch (e) { } }, 1500);
+/* ---------- 2) Usta Kemal rampası ---------- */
+function ramp158(x, z) { if (typeof K145 === "undefined" || !K145.ws) return 0; for (const S of K145.ws) { if (!S || !S.g || Math.abs(x - S.g.position.x) > 30 || Math.abs(z - S.g.position.z) > 30) continue; const [lx, lz] = wsLoc115(S, x, z); if (Math.abs(lx) > S.W / 2 - 0.5) continue; if (lz > S.hd && lz < S.hd + 2.6) { const k = (lz - S.hd) / 2.6; return 0.16 * (1 - k); } if (lz <= S.hd && lz > -S.hd && Math.abs(lx) < S.hw) return 0.16; } return 0; }
+{ const _h = heightAt; heightAt = function (x, z) { const h = _h.apply(this, arguments); try { if (AR158.rampOn) return h + ramp158(x, z); } catch (e) { } return h; }; }
+setInterval(() => { try { if (typeof K145 !== "undefined" && K145.ws && K145.ws.length && !AR158.rampOn) { AR158.rampOn = true; for (const S of K145.ws) if (S.g) { S.g.position.y = S.y0 + 0.16 - 0.05; S.g.updateMatrixWorld(true); } } } catch (e) { } }, 2000);
+/* havalimanı yollarının üstüne düşen park/orman ağaçlarını (v.111 instanced) ve çalıları kaldır */
+function segD158(x, z, e) { const vx = x - e.a.x, vz = z - e.a.z, s = clamp(vx * e.dx + vz * e.dz, 0, e.len); return Math.hypot(x - (e.a.x + e.dx * s), z - (e.a.z + e.dz * s)); }
+function clearAirTrees158() { if (!AR158.edges.length) return 0; let tot = 0; const m4 = new THREE.Matrix4(), Z0 = new THREE.Matrix4(), v = new THREE.Vector3();
+  scene.traverse(o => { if (!o.isInstancedMesh || !o.geometry || !o.geometry.userData || !o.geometry.userData.k118) return; const D = o.userData.p45, n = D ? D.n : o.count; let ch = 0; o.updateMatrixWorld(true);
+    for (let i = 0; i < n; i++) { o.getMatrixAt(i, m4); if (m4.elements[13] < -50) continue; v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); if (v.x > 70 || v.x < -700 || v.z < 140 || v.z > 470) continue; let hit = false; for (const e of AR158.edges) if (segD158(v.x, v.z, e) < e.hw + 2.2) { hit = true; break; } if (!hit) continue; Z0.makeScale(0, 0, 0); Z0.setPosition(v.x, -60, v.z); o.setMatrixAt(i, Z0); ch++; }
+    if (ch) { o.instanceMatrix.needsUpdate = true; if (D) D.dirty = true; tot += ch; } });
+  for (const t of TREES) { if (t.down || t.y < -50) continue; for (const e of AR158.edges) if (segD158(t.x, t.z, e) < e.hw + 1.5) { t.y = -60; setTreeMatrix(t); tot++; break; } }
+  for (const q of PROPS) if (q.alive !== false && (q.kind === "tree" || q.kind === "post") && q.x < 70 && q.z > 140 && q.z < 470) for (const e of AR158.edges) if (segD158(q.x, q.z, e) < e.hw + 1.5) { q.alive = false; q.r = 0; break; }
+  return tot; }
+{ let n158 = 0; const iv = setInterval(() => { try { if (typeof AP146 === "undefined" || !AP146.ok) return; AR158.cleared = (AR158.cleared || 0) + clearAirTrees158(); if (++n158 >= 4) clearInterval(iv); } catch (e) { if (!AR158.err++) console.warn("v158 ağaç", e); clearInterval(iv); } }, 2500); }
 
 </script>
 <div id="fpsBox" style="position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 64px);z-index:60;font:700 13px/1.2 monospace;color:#7affc0;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:7px;pointer-events:none;display:none"></div>
